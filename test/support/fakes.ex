@@ -52,6 +52,13 @@ defmodule Finanfluencer.FakeYouTube do
 end
 
 defmodule Finanfluencer.FakeSummarizer do
+  def usage do
+    resets_at = DateTime.add(DateTime.utc_now(), 90, :minute)
+
+    {:ok,
+     %{session: %{percent: 24, resets_at: resets_at}, week: %{percent: 13, resets_at: resets_at}}}
+  end
+
   def summarize(_info, _topics) do
     {:ok,
      %{

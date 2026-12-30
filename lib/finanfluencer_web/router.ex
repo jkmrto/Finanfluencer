@@ -1,6 +1,8 @@
 defmodule FinanfluencerWeb.Router do
   use FinanfluencerWeb, :router
 
+  import FinanfluencerWeb.Admin, only: [hide_when_closed: 2, require_login: 2]
+
   pipeline :browser do
     plug :accepts, ["html"]
     plug :fetch_session
@@ -25,20 +27,20 @@ defmodule FinanfluencerWeb.Router do
   end
 
   scope "/admin", FinanfluencerWeb do
-    pipe_through [:require_password, :browser]
+    pipe_through [:hide_when_closed, :browser]
+
+    get "/login", SessionController, :new
+    post "/login", SessionController, :create
+    delete "/logout", SessionController, :delete
+  end
+
+  scope "/admin", FinanfluencerWeb do
+    pipe_through [:hide_when_closed, :browser, :require_login]
 
     live_session :admin, on_mount: {FinanfluencerWeb.Admin, :admin} do
       live "/", VideoLive.Index
       live "/videos/:id", VideoLive.Show
       live "/channels", ChannelLive.Index
-    end
-  end
-
-  defp require_password(conn, _opts) do
-    case Application.get_env(:finanfluencer, :auth) do
-      nil -> conn
-      :closed -> conn |> send_resp(404, "Not Found") |> halt()
-      auth -> Plug.BasicAuth.basic_auth(conn, auth)
     end
   end
 

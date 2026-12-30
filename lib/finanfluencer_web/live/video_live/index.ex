@@ -2,18 +2,20 @@ defmodule FinanfluencerWeb.VideoLive.Index do
   use FinanfluencerWeb, :live_view
 
   import FinanfluencerWeb.VideoComponents
-  alias Finanfluencer.Videos
+  alias Finanfluencer.{ClaudeUsage, Videos}
 
   @impl true
   def mount(_params, _session, socket) do
     if connected?(socket), do: Videos.subscribe()
 
     {:ok,
-     assign(socket,
+     socket
+     |> assign(
        page_title: "Qué esperan los influencers",
        form: to_form(%{"url" => ""}),
        error: nil
-     )}
+     )
+     |> load_usage()}
   end
 
   @impl true
@@ -35,13 +37,27 @@ defmodule FinanfluencerWeb.VideoLive.Index do
     end
   end
 
+  def handle_event("retry_failed", _params, %{assigns: %{admin?: true}} = socket) do
+    Videos.retry_failed()
+    {:noreply, load_videos(socket)}
+  end
+
   def handle_event("week", %{"index" => index}, socket) do
     week = Date.add(socket.assigns.first_week, 7 * String.to_integer(index))
     {:noreply, push_patch(socket, to: table_path(socket.assigns, week: week), replace: true)}
   end
 
   @impl true
-  def handle_info({:video_changed, _id}, socket), do: {:noreply, load_videos(socket)}
+  def handle_info({:video_changed, _id}, socket),
+    do: {:noreply, socket |> load_videos() |> load_usage()}
+
+  defp load_usage(%{assigns: %{admin?: false}} = socket), do: socket
+
+  defp load_usage(socket) do
+    assign_async(socket, :usage, fn ->
+      with {:ok, usage} <- ClaudeUsage.get(), do: {:ok, %{usage: usage}}
+    end)
+  end
 
   defp load_videos(%{assigns: %{topic: topic, picked: picked}} = socket) do
     videos = Videos.list_videos()
@@ -236,7 +252,7 @@ defmodule FinanfluencerWeb.VideoLive.Index do
         <p :if={@error} id="url-error" class="mt-2 text-sm text-error">{@error}</p>
       </.form>
 
-      <.queue :if={@admin?} counts={@counts} paused?={@paused?} />
+      <.queue :if={@admin?} counts={@counts} paused?={@paused?} usage={@usage} />
 
       <section :if={@outlook != []} lang="es" class="contents" aria-labelledby="outlook-heading">
         <h2 id="outlook-heading" class={["text-xl font-bold", @admin? && "mt-10"]}>

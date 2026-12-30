@@ -52,6 +52,9 @@ window.addEventListener("click", e => {
 })
 
 // connect if there are any LiveViews on the page
+// A deploy changed the styles or scripts while the page was open.
+window.addEventListener("phx:reload", () => window.location.reload())
+
 liveSocket.connect()
 
 // expose liveSocket on window for web console debug logs and latency simulation:

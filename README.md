@@ -26,7 +26,7 @@ delete `finanfluencer_dev.db-wal` and `finanfluencer_dev.db-shm`, and copy the b
 `fly deploy` publishes the app. It needs a volume called `data` and the secret
 `SECRET_KEY_BASE`. These secrets are optional:
 
-- `AUTH_USERNAME` and `AUTH_PASSWORD` open `/admin`, which is closed without them.
+- `AUTH_USERNAME` and `AUTH_PASSWORD` are the login of `/admin`, which is closed without them.
 - `CLAUDE_CODE_OAUTH_TOKEN`, from `claude setup-token`, turns on processing. It lasts a year.
 
 With Claude set up, the channels are checked for new videos once a day. When Claude or YouTube reach a

@@ -36,13 +36,13 @@ defmodule FinanfluencerWeb.Layouts do
   def app(assigns) do
     ~H"""
     <header class="border-b border-base-300">
-      <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
+      <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
         <.link navigate={~p"/"} class="text-lg font-bold tracking-tight">Finanfluencer</.link>
         <.theme_toggle />
       </div>
     </header>
 
-    <main class="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+    <main class="mx-auto max-w-6xl px-4 py-8 sm:px-6">
       {render_slot(@inner_block)}
     </main>
 

@@ -188,6 +188,7 @@ defmodule FinanfluencerWeb.VideoComponents do
 
   attr :counts, :map, required: true
   attr :paused?, :boolean, required: true
+  attr :usage, Phoenix.LiveView.AsyncResult, required: true
 
   def queue(assigns) do
     counts = assigns.counts
@@ -211,8 +212,68 @@ defmodule FinanfluencerWeb.VideoComponents do
       <p :if={@failed > 0} class="mt-1 text-error">
         {if @failed == 1, do: "1 vídeo ha fallado", else: "#{@failed} vídeos han fallado"}
       </p>
+      <button
+        :if={@failed > 0}
+        id="retry-failed"
+        phx-click="retry_failed"
+        data-confirm="Se resumirán de nuevo con tu plan de Claude, que puede llegar a su límite. ¿Continuar?"
+        class="btn btn-sm mt-2"
+      >
+        {if @failed == 1, do: "Reintentarlo", else: "Reintentar los #{@failed}"}
+      </button>
+    </div>
+
+    <section id="claude-usage" lang="es" class="mt-6 max-w-xl text-sm">
+      <h2 class="font-semibold">Uso de tu plan de Claude</h2>
+      <.async_result :let={usage} assign={@usage}>
+        <:loading>
+          <p class="mt-1 text-base-content/70">Consultando...</p>
+        </:loading>
+        <:failed>
+          <p class="mt-1 text-base-content/70">No se ha podido consultar.</p>
+        </:failed>
+        <div class="mt-2 grid gap-4 sm:grid-cols-2">
+          <.usage_window label="Sesión de 5 horas" window={usage.session} />
+          <.usage_window label="Semana" window={usage.week} />
+        </div>
+      </.async_result>
+    </section>
+    """
+  end
+
+  attr :label, :string, required: true
+  attr :window, :map, required: true
+
+  defp usage_window(assigns) do
+    ~H"""
+    <div>
+      <p class="flex justify-between">
+        <span>{@label}</span>
+        <span class="font-semibold tabular-nums">{@window.percent} %</span>
+      </p>
+      <progress
+        class={[
+          "progress mt-1 w-full",
+          if(@window.percent >= 90, do: "progress-error", else: "progress-primary")
+        ]}
+        value={@window.percent}
+        max="100"
+        aria-label={@label}
+      />
+      <p class="text-xs text-base-content/70">{renews(@window.resets_at)}</p>
     </div>
     """
+  end
+
+  defp renews(resets_at) do
+    minutes = DateTime.diff(resets_at, DateTime.utc_now(), :minute)
+
+    cond do
+      minutes <= 0 -> "Ya se ha renovado"
+      minutes < 60 -> "Se renueva en #{minutes} min"
+      minutes < 24 * 60 -> "Se renueva en #{div(minutes, 60)} h #{rem(minutes, 60)} min"
+      true -> "Se renueva en #{div(minutes, 1440)} d #{minutes |> rem(1440) |> div(60)} h"
+    end
   end
 
   attr :current, :atom, required: true
@@ -238,6 +299,15 @@ defmodule FinanfluencerWeb.VideoComponents do
         ]}
       >
         {label}
+      </.link>
+      <.link
+        :if={FinanfluencerWeb.Admin.password?()}
+        id="logout"
+        href={~p"/admin/logout"}
+        method="delete"
+        class="ml-auto pb-2 text-base-content/70 hover:text-base-content"
+      >
+        Cerrar sesión
       </.link>
     </nav>
     """

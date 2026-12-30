@@ -2,7 +2,7 @@ defmodule FinanfluencerWeb.ChannelLive.Index do
   use FinanfluencerWeb, :live_view
 
   import FinanfluencerWeb.VideoComponents
-  alias Finanfluencer.{Channels, Videos}
+  alias Finanfluencer.{Channels, ClaudeUsage, Videos}
 
   @impl true
   def mount(_params, _session, socket) do
@@ -12,7 +12,10 @@ defmodule FinanfluencerWeb.ChannelLive.Index do
     end
 
     {:ok,
-     socket |> assign(page_title: "Canales", url: "", months: "12", error: nil) |> load_channels()}
+     socket
+     |> assign(page_title: "Canales", url: "", months: "12", error: nil)
+     |> load_channels()
+     |> load_usage()}
   end
 
   @impl true
@@ -21,6 +24,11 @@ defmodule FinanfluencerWeb.ChannelLive.Index do
       {:ok, _} -> {:noreply, socket |> assign(url: "", error: nil) |> load_channels()}
       {:error, message} -> {:noreply, assign(socket, url: url, months: months, error: message)}
     end
+  end
+
+  def handle_event("retry_failed", _params, socket) do
+    Videos.retry_failed()
+    {:noreply, load_channels(socket)}
   end
 
   def handle_event("search", %{"id" => id}, socket) do
@@ -35,7 +43,13 @@ defmodule FinanfluencerWeb.ChannelLive.Index do
   end
 
   @impl true
-  def handle_info(_changed, socket), do: {:noreply, load_channels(socket)}
+  def handle_info(_changed, socket), do: {:noreply, socket |> load_channels() |> load_usage()}
+
+  defp load_usage(socket) do
+    assign_async(socket, :usage, fn ->
+      with {:ok, usage} <- ClaudeUsage.get(), do: {:ok, %{usage: usage}}
+    end)
+  end
 
   defp load_channels(socket) do
     videos = Videos.list_videos()
@@ -95,7 +109,7 @@ defmodule FinanfluencerWeb.ChannelLive.Index do
           </p>
         </form>
 
-        <.queue counts={@counts} paused?={@paused?} />
+        <.queue counts={@counts} paused?={@paused?} usage={@usage} />
 
         <h2 class="mt-10 text-xl font-bold">Canales que sigues</h2>
         <p :if={@channels == []} class="mt-4 text-base-content/70">Todavía no sigues ningún canal.</p>

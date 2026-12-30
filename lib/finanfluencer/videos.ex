@@ -87,6 +87,16 @@ defmodule Finanfluencer.Videos do
     video
   end
 
+  def retry_failed do
+    {_, ids} =
+      Repo.update_all(from(v in Video, where: v.status == :failed, select: v.id),
+        set: [status: :queued, error: nil]
+      )
+
+    ids |> Enum.sort() |> Enum.each(&Worker.enqueue/1)
+    Phoenix.PubSub.broadcast(@pubsub, "videos", {:video_changed, nil})
+  end
+
   def delete_video(%Video{} = video) do
     Repo.delete!(video, allow_stale: true)
     broadcast(video)

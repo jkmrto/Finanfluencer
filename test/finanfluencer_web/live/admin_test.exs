@@ -45,21 +45,51 @@ defmodule FinanfluencerWeb.AdminTest do
     assert conn |> get(~p"/") |> html_response(200)
   end
 
-  test "the admin pages ask for the password", %{conn: conn, video: video} do
-    Application.put_env(:finanfluencer, :auth, username: "me", password: "secret")
-    on_exit(fn -> Application.delete_env(:finanfluencer, :auth) end)
+  describe "with a password" do
+    setup do
+      Application.put_env(:finanfluencer, :auth, username: "me", password: "secret")
+      on_exit(fn -> Application.delete_env(:finanfluencer, :auth) end)
+    end
 
-    assert conn |> get(~p"/admin") |> response(401)
-    assert conn |> get(~p"/admin/videos/#{video}") |> response(401)
-    assert conn |> get(~p"/admin/channels") |> response(401)
-    assert conn |> get(~p"/") |> html_response(200)
+    test "the admin pages ask for it", %{conn: conn, video: video} do
+      for path <- [~p"/admin", ~p"/admin/videos/#{video}", ~p"/admin/channels"],
+          do: assert(conn |> get(path) |> redirected_to() == ~p"/admin/login")
 
-    wrong = put_req_header(conn, "authorization", Plug.BasicAuth.encode_basic_auth("me", "no"))
-    assert wrong |> get(~p"/admin") |> response(401)
+      assert conn |> get(~p"/") |> html_response(200)
+      assert conn |> get(~p"/admin/login") |> html_response(200) =~ "login"
 
-    right =
-      put_req_header(conn, "authorization", Plug.BasicAuth.encode_basic_auth("me", "secret"))
+      wrong = post(conn, ~p"/admin/login", username: "me", password: "no")
+      assert html_response(wrong, 401) =~ "login-error"
+      assert wrong |> get(~p"/admin") |> redirected_to() == ~p"/admin/login"
+    end
 
-    assert right |> get(~p"/admin") |> html_response(200)
+    test "logging out closes the open pages", %{conn: conn} do
+      conn = post(conn, ~p"/admin/login", username: "me", password: "secret")
+      assert redirected_to(conn) == ~p"/admin"
+
+      {:ok, view, _} = live(conn, ~p"/admin")
+      assert has_element?(view, "#logout")
+
+      FinanfluencerWeb.Endpoint.subscribe(get_session(conn, :live_socket_id))
+      conn = delete(conn, ~p"/admin/logout")
+      assert_receive %{event: "disconnect"}
+      assert conn |> get(~p"/admin") |> redirected_to() == ~p"/admin/login"
+    end
+
+    test "changing it logs everyone out", %{conn: conn} do
+      conn = post(conn, ~p"/admin/login", username: "me", password: "secret")
+      Application.put_env(:finanfluencer, :auth, username: "me", password: "new")
+      assert conn |> get(~p"/admin") |> redirected_to() == ~p"/admin/login"
+    end
+  end
+
+  test "retries the failed videos and shows the Claude usage", %{conn: conn, video: video} do
+    Videos.fail(video.id, "Claude: You've hit your 5-hour limit")
+    {:ok, view, _} = live(conn, ~p"/admin")
+    assert render_async(view) =~ "24 %"
+
+    view |> element("#retry-failed") |> render_click()
+    refute has_element?(view, "#retry-failed")
+    assert %{status: :queued, error: nil} = Videos.get_video(video.id)
   end
 end

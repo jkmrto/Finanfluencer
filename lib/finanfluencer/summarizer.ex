@@ -1,7 +1,7 @@
 defmodule Finanfluencer.Summarizer do
   @moduledoc "Summarizes a transcript with Claude Code, using the local subscription login."
 
-  alias Finanfluencer.TmpDir
+  alias Finanfluencer.{ClaudeUsage, TmpDir}
 
   @timeout_seconds "300"
   @stances ["bullish", "bearish", "neutral", "not_stated"]
@@ -53,25 +53,49 @@ defmodule Finanfluencer.Summarizer do
       #{info.transcript}
       """)
 
-      run_claude(dir, schema(topics))
+      run_summary(dir, schema(topics))
     end)
   end
 
-  defp run_claude(dir, schema) do
+  @doc "Reads the plan's usage with the smallest possible request."
+  def usage do
+    TmpDir.with_dir(fn dir ->
+      File.write!(Path.join(dir, "input.txt"), "")
+      {events, _status} = run_claude(dir, ["Reply with: ok", "--model", "haiku"])
+
+      case ClaudeUsage.from_events(events) do
+        nil -> {:error, "Claude did not report its usage."}
+        usage -> {:ok, usage}
+      end
+    end)
+  end
+
+  defp run_summary(dir, schema) do
+    {events, status} = run_claude(dir, [@prompt, "--json-schema", JSON.encode!(schema)])
+    if usage = ClaudeUsage.from_events(events), do: ClaudeUsage.put(usage)
+
+    case Enum.find(events, &(&1["type"] == "result")) do
+      %{"structured_output" => %{"summary" => _} = result} ->
+        {:ok, %{summary: result["summary"], points: result["points"], topics: result["topics"]}}
+
+      %{"result" => message} ->
+        {:error, "Claude: #{message}"}
+
+      _ when status == 124 ->
+        {:error, "Claude took too long to respond."}
+
+      _ ->
+        {:error, "Claude failed with exit code #{status}."}
+    end
+  end
+
+  # Returns the events Claude Code prints, one JSON object per line, and the exit status.
+  defp run_claude(dir, args) do
     # The video text is untrusted, so Claude runs with no tools, MCP servers or user config.
-    args = [
-      "-p",
-      @prompt,
-      "--tools",
-      "",
-      "--strict-mcp-config",
-      "--safe-mode",
-      "--no-session-persistence",
-      "--output-format",
-      "json",
-      "--json-schema",
-      JSON.encode!(schema)
-    ]
+    args =
+      ["-p" | args] ++
+        ["--tools", "", "--strict-mcp-config", "--safe-mode", "--no-session-persistence"] ++
+        ["--output-format", "stream-json", "--verbose"]
 
     # System.cmd cannot write to stdin, so a fixed shell line does the redirect.
     # Without ANTHROPIC_API_KEY, Claude Code uses the subscription login.
@@ -83,19 +107,10 @@ defmodule Finanfluencer.Summarizer do
         env: [{"ANTHROPIC_API_KEY", nil}]
       )
 
-    case JSON.decode(output) do
-      {:ok, %{"structured_output" => %{"summary" => _} = result}} ->
-        {:ok, %{summary: result["summary"], points: result["points"], topics: result["topics"]}}
+    events =
+      for line <- String.split(output, "\n"), {:ok, %{} = event} <- [JSON.decode(line)], do: event
 
-      {:ok, %{"result" => message}} ->
-        {:error, "Claude: #{message}"}
-
-      _ when status == 124 ->
-        {:error, "Claude took too long to respond."}
-
-      _ ->
-        {:error, "Claude failed with exit code #{status}."}
-    end
+    {events, status}
   end
 
   defp schema(topics) do

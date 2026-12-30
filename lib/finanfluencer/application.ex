@@ -15,6 +15,7 @@ defmodule Finanfluencer.Application do
          repos: Application.fetch_env!(:finanfluencer, :ecto_repos), skip: skip_migrations?()},
         {DNSCluster, query: Application.get_env(:finanfluencer, :dns_cluster_query) || :ignore},
         {Phoenix.PubSub, name: Finanfluencer.PubSub},
+        Finanfluencer.ClaudeUsage,
         # Start to serve requests, typically the last entry
         FinanfluencerWeb.Endpoint
       ] ++ worker() ++ checker()
