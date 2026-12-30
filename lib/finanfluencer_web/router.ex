@@ -17,9 +17,28 @@ defmodule FinanfluencerWeb.Router do
   scope "/", FinanfluencerWeb do
     pipe_through :browser
 
-    live "/", VideoLive.Index
-    live "/videos/:id", VideoLive.Show
-    live "/influencers/:channel", InfluencerLive
+    live_session :public, on_mount: {FinanfluencerWeb.Admin, :public} do
+      live "/", VideoLive.Index
+      live "/videos/:id", VideoLive.Show
+      live "/influencers/:channel", InfluencerLive
+    end
+  end
+
+  scope "/admin", FinanfluencerWeb do
+    pipe_through [:require_password, :browser]
+
+    live_session :admin, on_mount: {FinanfluencerWeb.Admin, :admin} do
+      live "/", VideoLive.Index
+      live "/videos/:id", VideoLive.Show
+    end
+  end
+
+  defp require_password(conn, _opts) do
+    case Application.get_env(:finanfluencer, :auth) do
+      nil -> conn
+      :closed -> conn |> send_resp(404, "Not Found") |> halt()
+      auth -> Plug.BasicAuth.basic_auth(conn, auth)
+    end
   end
 
   # Other scopes may use custom stacks.

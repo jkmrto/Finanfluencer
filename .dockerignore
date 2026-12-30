@@ -1,0 +1,9 @@
+.git
+_build
+deps
+backups
+priv/static/assets
+priv/static/cache_manifest.json
+*.db
+*.db-*
+.env

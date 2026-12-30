@@ -7,6 +7,9 @@ defmodule Finanfluencer.Videos do
 
   @pubsub Finanfluencer.PubSub
 
+  # Usage limits, a missing Claude login and YouTube blocks affect every video, not just one.
+  @temporary ~r"hit your .*limit|usage limit|overloaded|/login|authenticat|Error 429|Too Many Req|rate limiting|not a bot"i
+
   def topics, do: Application.fetch_env!(:finanfluencer, :topics)
 
   def subscribe, do: Phoenix.PubSub.subscribe(@pubsub, "videos")
@@ -40,8 +43,28 @@ defmodule Finanfluencer.Videos do
     )
   end
 
+  @doc "Whether the queue is waiting for a Claude or YouTube limit to pass."
+  def paused?,
+    do: Repo.exists?(from v in Video, where: v.status == :queued and not is_nil(v.error))
+
+  def known_youtube_ids(youtube_ids) do
+    Repo.all(from v in Video, where: v.youtube_id in ^youtube_ids, select: v.youtube_id)
+  end
+
+  @doc "Retries recent videos whose captions were not ready yet."
+  def retry_missing_captions do
+    since = DateTime.add(DateTime.utc_now(), -3, :day)
+
+    from(v in Video,
+      where: v.status == :failed and v.inserted_at > ^since and like(v.error, "%captions%")
+    )
+    |> Repo.all()
+    |> Enum.each(&retry_video/1)
+  end
+
   def get_video(id), do: Repo.get(Video, id)
   def get_video!(id), do: Repo.get!(Video, id)
+  def get_done_video!(id), do: Repo.get_by!(Video, id: id, status: :done)
 
   @doc "Queues the video, or returns the existing one if it was already added."
   def add_video(url) do
@@ -69,13 +92,27 @@ defmodule Finanfluencer.Videos do
     broadcast(video)
   end
 
+  @doc """
+  Processes a queued video. Returns `:paused` when Claude or YouTube cannot take more work
+  for now, which leaves the video in the queue.
+  """
   def process(id) do
-    if video = Repo.get(Video, id) do
-      video = update!(video, %{status: :processing})
+    video = Repo.get(Video, id)
+
+    if video && video.status in [:queued, :processing] do
+      video = update!(video, %{status: :processing, error: nil})
 
       case run(video) do
-        {:ok, video} -> video
-        {:error, message} -> update!(video, %{status: :failed, error: message})
+        {:ok, video} ->
+          video
+
+        {:error, message} ->
+          if message =~ @temporary do
+            update!(video, %{status: :queued, error: message})
+            :paused
+          else
+            update!(video, %{status: :failed, error: message})
+          end
       end
     end
   rescue

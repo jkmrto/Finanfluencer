@@ -87,6 +87,7 @@ defmodule Finanfluencer.MixProject do
       "assets.setup": ["tailwind.install --if-missing", "esbuild.install --if-missing"],
       "assets.build": ["compile", "tailwind finanfluencer", "esbuild finanfluencer"],
       "assets.deploy": [
+        "compile",
         "tailwind finanfluencer --minify",
         "esbuild finanfluencer --minify",
         "phx.digest"

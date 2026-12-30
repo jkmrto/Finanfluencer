@@ -33,6 +33,28 @@ defmodule Finanfluencer.YouTube do
     end)
   end
 
+  @doc "The latest published videos of a channel, newest first."
+  def latest(channel) do
+    TmpDir.with_dir(fn dir ->
+      args =
+        ["--flat-playlist", "--playlist-end", "15", "--extractor-args", "youtube:lang=es"] ++
+          ["--match-filters", "live_status!=?is_upcoming & live_status!=?is_live"] ++
+          ["--print-to-file", "%(.{id,title})j", "videos.jsonl"] ++
+          ["--", "https://www.youtube.com/#{channel}/videos"]
+
+      with :ok <- yt_dlp(args, dir) do
+        videos =
+          dir
+          |> Path.join("videos.jsonl")
+          |> File.stream!()
+          |> Enum.map(&JSON.decode!/1)
+          |> Enum.map(&%{id: &1["id"], title: &1["title"]})
+
+        {:ok, videos}
+      end
+    end)
+  end
+
   defp fetch_info(id, dir) do
     args = ["--skip-download", "--write-info-json", "-o", "video", "--", watch_url(id)]
 

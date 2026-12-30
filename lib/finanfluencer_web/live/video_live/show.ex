@@ -7,23 +7,25 @@ defmodule FinanfluencerWeb.VideoLive.Show do
   @impl true
   def mount(%{"id" => id}, _session, socket) do
     if connected?(socket), do: Videos.subscribe()
-    {:ok, assign_video(socket, Videos.get_video!(id))}
+    admin? = socket.assigns.admin?
+    video = if admin?, do: Videos.get_video!(id), else: Videos.get_done_video!(id)
+    {:ok, socket |> assign(:home, if(admin?, do: ~p"/admin", else: ~p"/")) |> assign_video(video)}
   end
 
   @impl true
-  def handle_event("retry", _params, socket) do
+  def handle_event("retry", _params, %{assigns: %{admin?: true}} = socket) do
     {:noreply, assign_video(socket, Videos.retry_video(socket.assigns.video))}
   end
 
-  def handle_event("delete", _params, socket) do
+  def handle_event("delete", _params, %{assigns: %{admin?: true}} = socket) do
     Videos.delete_video(socket.assigns.video)
-    {:noreply, push_navigate(socket, to: ~p"/")}
+    {:noreply, push_navigate(socket, to: socket.assigns.home)}
   end
 
   @impl true
   def handle_info({:video_changed, id}, %{assigns: %{video: %{id: id}}} = socket) do
     case Videos.get_video(id) do
-      nil -> {:noreply, push_navigate(socket, to: ~p"/")}
+      nil -> {:noreply, push_navigate(socket, to: socket.assigns.home)}
       video -> {:noreply, assign_video(socket, video)}
     end
   end
@@ -38,7 +40,9 @@ defmodule FinanfluencerWeb.VideoLive.Show do
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash}>
-      <.link navigate={~p"/"} class="link text-sm">All videos</.link>
+      <.link navigate={@home} class="link text-sm">{if @admin?,
+        do: "All videos",
+        else: "Volver a la tabla"}</.link>
 
       <div class="mt-4 space-y-1">
         <h1 class="text-2xl font-bold leading-tight text-balance">
@@ -98,7 +102,7 @@ defmodule FinanfluencerWeb.VideoLive.Show do
       </div>
 
       <div
-        :if={@video.status in [:done, :failed]}
+        :if={@admin? and @video.status in [:done, :failed]}
         class="mt-10 flex gap-2 border-t border-base-300 pt-4"
       >
         <button phx-click="retry" class="btn btn-sm">

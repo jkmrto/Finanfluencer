@@ -64,6 +64,20 @@ if config_env() == :prod do
 
   host = System.get_env("PHX_HOST") || "example.com"
 
+  # Without a password, /admin is closed.
+  username = System.get_env("AUTH_USERNAME", "")
+  password = System.get_env("AUTH_PASSWORD", "")
+
+  auth =
+    if username != "" and password != "",
+      do: [username: username, password: password],
+      else: :closed
+
+  # Without Claude, videos are neither looked for nor processed.
+  claude? = System.get_env("CLAUDE_CODE_OAUTH_TOKEN", "") != ""
+
+  config :finanfluencer, auth: auth, check_channels: claude?, start_worker: claude?
+
   config :finanfluencer, :dns_cluster_query, System.get_env("DNS_CLUSTER_QUERY")
 
   config :finanfluencer, FinanfluencerWeb.Endpoint,

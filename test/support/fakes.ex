@@ -1,5 +1,19 @@
 defmodule Finanfluencer.FakeYouTube do
+  def latest("@one") do
+    {:ok,
+     [
+       %{id: "unrelated00", title: "Cómo ahorrar"},
+       %{id: "goldnew0000", title: "El oro sube"},
+       %{id: "known000000", title: "La bolsa cae"},
+       %{id: "goldold0000", title: "El oro cae"}
+     ]}
+  end
+
+  def latest("@blocked"), do: {:error, "yt-dlp: ERROR"}
+
   def fetch("nocaptions1"), do: {:error, "This video has no captions."}
+
+  def fetch("ratelimited"), do: {:error, "yt-dlp: ERROR: HTTP Error 429: Too Many Requests"}
 
   def fetch(id) do
     send(self(), {:fetched, id})

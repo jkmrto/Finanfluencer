@@ -17,7 +17,7 @@ defmodule Finanfluencer.Application do
         {Phoenix.PubSub, name: Finanfluencer.PubSub},
         # Start to serve requests, typically the last entry
         FinanfluencerWeb.Endpoint
-      ] ++ worker()
+      ] ++ worker() ++ checker()
 
     # See https://elixir.hexdocs.pm/Supervisor.html
     # for other strategies and supported options
@@ -36,6 +36,12 @@ defmodule Finanfluencer.Application do
   defp worker do
     if Application.get_env(:finanfluencer, :start_worker, true),
       do: [Finanfluencer.Videos.Worker],
+      else: []
+  end
+
+  defp checker do
+    if Application.get_env(:finanfluencer, :check_channels, false),
+      do: [Finanfluencer.Channels.Checker],
       else: []
   end
 

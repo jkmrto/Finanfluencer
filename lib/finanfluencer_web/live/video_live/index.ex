@@ -8,7 +8,12 @@ defmodule FinanfluencerWeb.VideoLive.Index do
   def mount(_params, _session, socket) do
     if connected?(socket), do: Videos.subscribe()
 
-    {:ok, assign(socket, page_title: "Videos", form: to_form(%{"url" => ""}), error: nil)}
+    {:ok,
+     assign(socket,
+       page_title: "Qué esperan los influencers",
+       form: to_form(%{"url" => ""}),
+       error: nil
+     )}
   end
 
   @impl true
@@ -20,10 +25,10 @@ defmodule FinanfluencerWeb.VideoLive.Index do
   end
 
   @impl true
-  def handle_event("add", %{"url" => url}, socket) do
+  def handle_event("add", %{"url" => url}, %{assigns: %{admin?: true}} = socket) do
     case Videos.add_video(url) do
       {:ok, video} ->
-        {:noreply, push_navigate(socket, to: ~p"/videos/#{video}")}
+        {:noreply, push_navigate(socket, to: ~p"/admin/videos/#{video}")}
 
       {:error, message} ->
         {:noreply, assign(socket, form: to_form(%{"url" => url}), error: message)}
@@ -32,7 +37,7 @@ defmodule FinanfluencerWeb.VideoLive.Index do
 
   def handle_event("week", %{"index" => index}, socket) do
     week = Date.add(socket.assigns.first_week, 7 * String.to_integer(index))
-    {:noreply, push_patch(socket, to: table_path(socket.assigns.topic, week), replace: true)}
+    {:noreply, push_patch(socket, to: table_path(socket.assigns, week: week), replace: true)}
   end
 
   @impl true
@@ -50,7 +55,11 @@ defmodule FinanfluencerWeb.VideoLive.Index do
 
     assign(
       socket,
-      [entries: entries, counts: Enum.frequencies_by(videos, & &1.status)] ++
+      [
+        entries: entries,
+        counts: Enum.frequencies_by(videos, & &1.status),
+        paused?: Videos.paused?()
+      ] ++
         outlook(videos, socket.assigns.picked)
     )
   end
@@ -105,9 +114,13 @@ defmodule FinanfluencerWeb.VideoLive.Index do
     end
   end
 
-  defp table_path(topic, week) do
-    query = for {key, value} <- [topic: topic, week: week], value, do: {key, to_string(value)}
-    ~p"/?#{query}"
+  defp table_path(assigns, changes) do
+    query =
+      for {key, value} <- Keyword.merge([topic: assigns.topic, week: assigns.picked], changes),
+          value,
+          do: {key, to_string(value)}
+
+    if assigns.admin?, do: ~p"/admin?#{query}", else: ~p"/?#{query}"
   end
 
   # The first week of each month, with its position on the line. Beyond a year there is only
@@ -132,6 +145,7 @@ defmodule FinanfluencerWeb.VideoLive.Index do
   end
 
   attr :counts, :map, required: true
+  attr :paused?, :boolean, required: true
 
   defp queue(assigns) do
     counts = assigns.counts
@@ -141,10 +155,13 @@ defmodule FinanfluencerWeb.VideoLive.Index do
     ~H"""
     <div id="queue" lang="es" role="status" class="mt-4 text-sm">
       <p :if={@pending > 0} class="flex items-center gap-2 font-semibold">
-        <span class="loading loading-spinner loading-xs"></span>
+        <span :if={not @paused?} class="loading loading-spinner loading-xs"></span>
         {if @pending == 1,
           do: "Queda 1 vídeo por procesar",
           else: "Quedan #{@pending} vídeos por procesar"}
+      </p>
+      <p :if={@paused?} id="paused" class="mt-1 text-base-content/70">
+        En pausa por un límite de Claude o YouTube. Se reintenta solo cada media hora.
       </p>
       <p :if={@pending == 0 and @counts != %{}} class="text-base-content/70">
         No queda ningún vídeo por procesar
@@ -226,7 +243,7 @@ defmodule FinanfluencerWeb.VideoLive.Index do
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash}>
-      <.form for={@form} id="add-video" phx-submit="add">
+      <.form :if={@admin?} for={@form} id="add-video" phx-submit="add">
         <label for="url" class="mb-2 block font-semibold">Summarize a YouTube video</label>
         <div class="flex flex-col gap-2 sm:flex-row">
           <input
@@ -246,10 +263,10 @@ defmodule FinanfluencerWeb.VideoLive.Index do
         <p :if={@error} id="url-error" class="mt-2 text-sm text-error">{@error}</p>
       </.form>
 
-      <.queue counts={@counts} />
+      <.queue :if={@admin?} counts={@counts} paused?={@paused?} />
 
       <section :if={@outlook != []} lang="es" class="contents" aria-labelledby="outlook-heading">
-        <h2 id="outlook-heading" class="mt-10 text-xl font-bold">
+        <h2 id="outlook-heading" class={["text-xl font-bold", @admin? && "mt-10"]}>
           {if @picked && @week != @last_week, do: "Qué esperaban", else: "Qué esperan"}
         </h2>
         <p class="mt-1 text-sm text-base-content/70">
@@ -260,68 +277,78 @@ defmodule FinanfluencerWeb.VideoLive.Index do
         </p>
         <.week_line first={@first_week} last={@last_week} week={@week} />
         <.outlook_table outlook={@rows} topics={topics_with_views(@outlook)} date={@date} />
+        <p class="mt-4 text-sm text-base-content/70">
+          Resúmenes hechos con IA a partir de vídeos públicos de YouTube. Pueden contener errores
+          y no son consejos de inversión.
+        </p>
       </section>
 
-      <nav class="mt-10 flex flex-wrap gap-2" aria-label="Filter by topic">
-        <.link
-          :for={{label, topic} <- [{"All videos", nil} | Enum.map(Videos.topics(), &{&1, &1})]}
-          patch={table_path(topic, @picked)}
-          aria-current={topic == @topic && "page"}
-          class={["btn btn-sm", if(topic == @topic, do: "btn-neutral", else: "btn-ghost")]}
-        >
-          {label}
-        </.link>
-      </nav>
-
-      <p :if={@picked} id="week-filter" class="mt-4 text-sm">
-        Videos from the week of {Calendar.strftime(@picked, "%-d %b %Y")}.
-        <.link patch={table_path(@topic, nil)} class="link">Show all weeks</.link>
-      </p>
-
-      <p :if={@entries == []} class="mt-8 text-base-content/70">
-        {cond do
-          @topic && @picked -> "No video with a view on #{@topic} that week."
-          @topic -> "No video with a view on #{@topic} yet."
-          @picked -> "No videos that week."
-          true -> "No videos yet. Paste a link above to get the first summary."
-        end}
-      </p>
-
-      <ul id="videos" class="mt-4 divide-y divide-base-300">
-        <li :for={{video, view} <- @entries} id={"video-#{video.id}"}>
-          <.link
-            navigate={~p"/videos/#{video}"}
-            class="group flex flex-col gap-4 py-5 sm:flex-row"
-          >
-            <img
-              src={"https://i.ytimg.com/vi/#{video.youtube_id}/mqdefault.jpg"}
-              alt=""
-              loading="lazy"
-              class="aspect-video w-full rounded-lg bg-base-200 object-cover sm:w-44 sm:self-start"
-            />
-            <div class="min-w-0 flex-1 space-y-1.5">
-              <h2 class="font-semibold leading-snug group-hover:underline">
-                {video.title || "youtu.be/#{video.youtube_id}"}
-              </h2>
-              <.meta video={video} />
-              <.status video={video} />
-              <%= if view do %>
-                <.stances topic={view} />
-                <p class="text-sm">{view.view}</p>
-              <% else %>
-                <p class="line-clamp-2 text-sm">{video.summary}</p>
-                <div class="flex flex-wrap gap-x-6 gap-y-2 pt-1">
-                  <div :for={topic <- video.topics} class="flex items-center gap-2">
-                    <span class="text-xs font-semibold whitespace-nowrap">{topic.name}</span>
-                    <.stances topic={topic} />
-                  </div>
-                </div>
-              <% end %>
-            </div>
-          </.link>
-        </li>
-      </ul>
+      <.video_list :if={@admin?} {assigns} />
     </Layouts.app>
+    """
+  end
+
+  defp video_list(assigns) do
+    ~H"""
+    <nav class="mt-10 flex flex-wrap gap-2" aria-label="Filter by topic">
+      <.link
+        :for={{label, topic} <- [{"All videos", nil} | Enum.map(Videos.topics(), &{&1, &1})]}
+        patch={table_path(assigns, topic: topic)}
+        aria-current={topic == @topic && "page"}
+        class={["btn btn-sm", if(topic == @topic, do: "btn-neutral", else: "btn-ghost")]}
+      >
+        {label}
+      </.link>
+    </nav>
+
+    <p :if={@picked} id="week-filter" class="mt-4 text-sm">
+      Videos from the week of {Calendar.strftime(@picked, "%-d %b %Y")}.
+      <.link patch={table_path(assigns, week: nil)} class="link">Show all weeks</.link>
+    </p>
+
+    <p :if={@entries == []} class="mt-8 text-base-content/70">
+      {cond do
+        @topic && @picked -> "No video with a view on #{@topic} that week."
+        @topic -> "No video with a view on #{@topic} yet."
+        @picked -> "No videos that week."
+        true -> "No videos yet. Paste a link above to get the first summary."
+      end}
+    </p>
+
+    <ul id="videos" class="mt-4 divide-y divide-base-300">
+      <li :for={{video, view} <- @entries} id={"video-#{video.id}"}>
+        <.link
+          navigate={~p"/admin/videos/#{video}"}
+          class="group flex flex-col gap-4 py-5 sm:flex-row"
+        >
+          <img
+            src={"https://i.ytimg.com/vi/#{video.youtube_id}/mqdefault.jpg"}
+            alt=""
+            loading="lazy"
+            class="aspect-video w-full rounded-lg bg-base-200 object-cover sm:w-44 sm:self-start"
+          />
+          <div class="min-w-0 flex-1 space-y-1.5">
+            <h2 class="font-semibold leading-snug group-hover:underline">
+              {video.title || "youtu.be/#{video.youtube_id}"}
+            </h2>
+            <.meta video={video} />
+            <.status video={video} />
+            <%= if view do %>
+              <.stances topic={view} />
+              <p class="text-sm">{view.view}</p>
+            <% else %>
+              <p class="line-clamp-2 text-sm">{video.summary}</p>
+              <div class="flex flex-wrap gap-x-6 gap-y-2 pt-1">
+                <div :for={topic <- video.topics} class="flex items-center gap-2">
+                  <span class="text-xs font-semibold whitespace-nowrap">{topic.name}</span>
+                  <.stances topic={topic} />
+                </div>
+              </div>
+            <% end %>
+          </div>
+        </.link>
+      </li>
+    </ul>
     """
   end
 end

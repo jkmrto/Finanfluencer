@@ -10,7 +10,9 @@ Then open <http://localhost:4000>. For a summary in the terminal: `mix summarize
 
 It needs [`uv`](https://docs.astral.sh/uv/), which runs `yt-dlp`, and `claude`, signed in.
 
-Change the topics in `config/config.exs`.
+Change the topics and the channels checked for new videos in `config/config.exs`.
+
+`/` is the public table. Adding, retrying and deleting videos is under `/admin`.
 
 ## Data
 
@@ -18,3 +20,14 @@ Everything is in `finanfluencer_dev.db`, transcripts included. `mix backup` copi
 `backups/`, and `mix backup <folder>` to another folder or disk. To restore, stop the app,
 delete `finanfluencer_dev.db-wal` and `finanfluencer_dev.db-shm`, and copy the backup over
 `finanfluencer_dev.db`.
+
+## Fly.io
+
+`fly deploy` publishes the app. It needs a volume called `data` and the secret
+`SECRET_KEY_BASE`. These secrets are optional:
+
+- `AUTH_USERNAME` and `AUTH_PASSWORD` open `/admin`, which is closed without them.
+- `CLAUDE_CODE_OAUTH_TOKEN`, from `claude setup-token`, turns on processing. It lasts a year.
+
+With Claude set up, the channels are checked for new videos once a day. When Claude or YouTube reach a
+limit, the queue waits and tries again every 30 minutes.

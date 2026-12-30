@@ -33,5 +33,6 @@ config :phoenix,
 
 config :finanfluencer,
   start_worker: false,
+  channels: ["@one", "@blocked"],
   youtube: Finanfluencer.FakeYouTube,
   summarizer: Finanfluencer.FakeSummarizer

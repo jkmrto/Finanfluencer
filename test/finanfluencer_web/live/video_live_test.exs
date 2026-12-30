@@ -7,14 +7,14 @@ defmodule FinanfluencerWeb.VideoLiveTest do
   @url "https://www.youtube.com/watch?v=TL7I7KduGrk"
 
   test "rejects a URL that is not a YouTube video", %{conn: conn} do
-    {:ok, view, _} = live(conn, ~p"/")
+    {:ok, view, _} = live(conn, ~p"/admin")
     html = view |> form("#add-video", url: "https://example.com") |> render_submit()
     assert html =~ "not a YouTube video URL"
     assert Videos.list_videos() == []
   end
 
   test "adds a video and shows the summary when it is ready", %{conn: conn} do
-    {:ok, view, _} = live(conn, ~p"/")
+    {:ok, view, _} = live(conn, ~p"/admin")
 
     {:ok, show, html} =
       view |> form("#add-video", url: @url) |> render_submit() |> follow_redirect(conn)
@@ -39,6 +39,7 @@ defmodule FinanfluencerWeb.VideoLiveTest do
     assert_received {:fetched, "TL7I7KduGrk"}
     assert Finanfluencer.Repo.one(from v in Videos.Video, select: v.transcript) == "[0] hello"
 
+    Videos.retry_video(Videos.get_video(video.id))
     assert %{status: :done} = Videos.process(video.id)
     refute_received {:fetched, _}
   end
@@ -53,7 +54,7 @@ defmodule FinanfluencerWeb.VideoLiveTest do
     Videos.process(done.id)
     {:ok, _} = Videos.add_video("https://youtu.be/abcdefghijk")
 
-    {:ok, _, html} = live(conn, ~p"/")
+    {:ok, _, html} = live(conn, ~p"/admin")
     assert html =~ "Gold in 2027"
     assert html =~ "youtu.be/abcdefghijk"
   end
@@ -85,7 +86,7 @@ defmodule FinanfluencerWeb.VideoLiveTest do
       |> Finanfluencer.Repo.insert!()
     end
 
-    {:ok, live, _} = live(conn, ~p"/")
+    {:ok, live, _} = live(conn, ~p"/admin")
     row = fn n -> live |> element("#outlook tbody tr:nth-child(#{n})") |> render() end
 
     header = live |> element("#outlook thead") |> render()
@@ -127,28 +128,28 @@ defmodule FinanfluencerWeb.VideoLiveTest do
       |> Finanfluencer.Repo.insert!()
     end
 
-    {:ok, view, _} = live(conn, ~p"/")
+    {:ok, view, _} = live(conn, ~p"/admin")
     table = fn -> view |> element("#outlook") |> render() end
     assert table.() =~ "Ana new"
 
     view |> form("#week-line", index: 1) |> render_change()
-    assert_patch(view, ~p"/?#{[week: "2026-11-09"]}")
+    assert_patch(view, ~p"/admin?#{[week: "2026-11-09"]}")
     assert has_element?(view, "#week", "9 nov 2026")
     assert table.() =~ "Ana old"
     assert table.() =~ "Bob"
     refute table.() =~ "Bob only"
 
     view |> element("button", "Siguiente") |> render_click()
-    assert_patch(view, ~p"/?#{[week: "2026-11-16"]}")
+    assert_patch(view, ~p"/admin?#{[week: "2026-11-16"]}")
     assert table.() =~ "Bob only"
     assert has_element?(view, "#videos", "youtu.be/ccccccccccc")
     refute has_element?(view, "#videos", "youtu.be/aaaaaaaaaaa")
 
     view |> element("#week-filter a") |> render_click()
-    assert_patch(view, ~p"/")
+    assert_patch(view, ~p"/admin")
     assert has_element?(view, "#videos", "youtu.be/aaaaaaaaaaa")
 
-    {:ok, _, html} = live(conn, ~p"/?#{[week: "nonsense"]}")
+    {:ok, _, html} = live(conn, ~p"/admin?#{[week: "nonsense"]}")
     assert html =~ "Ana new"
   end
 
@@ -186,7 +187,7 @@ defmodule FinanfluencerWeb.VideoLiveTest do
   test "shows how many videos are left to process", %{conn: conn} do
     {:ok, video} = Videos.add_video(@url)
     {:ok, other} = Videos.add_video("https://youtu.be/nocaptions1")
-    {:ok, view, _} = live(conn, ~p"/")
+    {:ok, view, _} = live(conn, ~p"/admin")
     assert has_element?(view, "#queue", "Quedan 2 vídeos por procesar")
 
     Videos.process(video.id)
@@ -201,10 +202,10 @@ defmodule FinanfluencerWeb.VideoLiveTest do
     {:ok, video} = Videos.add_video(@url)
     Videos.process(video.id)
 
-    {:ok, _, html} = live(conn, ~p"/?#{[topic: "Gold"]}")
+    {:ok, _, html} = live(conn, ~p"/admin?#{[topic: "Gold"]}")
     assert html =~ "Up 10%."
 
-    {:ok, _, html} = live(conn, ~p"/?#{[topic: "S&P 500"]}")
+    {:ok, _, html} = live(conn, ~p"/admin?#{[topic: "S&P 500"]}")
     assert html =~ "No video with a view on"
     refute html =~ "Gold in 2027"
   end
@@ -213,13 +214,13 @@ defmodule FinanfluencerWeb.VideoLiveTest do
     {:ok, video} = Videos.add_video("https://youtu.be/nocaptions1")
     Videos.process(video.id)
 
-    {:ok, view, html} = live(conn, ~p"/videos/#{video}")
+    {:ok, view, html} = live(conn, ~p"/admin/videos/#{video}")
     assert html =~ "This video has no captions."
     assert view |> element("button", "Try again") |> render_click() =~ "Waiting in the queue"
 
     Videos.process(video.id)
     view |> element("button", "Delete") |> render_click()
-    assert_redirect(view, ~p"/")
+    assert_redirect(view, ~p"/admin")
     assert Videos.list_videos() == []
   end
 
