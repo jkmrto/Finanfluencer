@@ -82,12 +82,17 @@ defmodule FinanfluencerWeb.VideoComponents do
     screens, where the table does not fit, get one. --%>
     <div
       id="outlook-box"
-      class="mt-4 rounded-lg border border-base-300 max-lg:max-h-[75dvh] max-lg:overflow-auto"
+      class="mt-4 rounded-lg border border-base-300 max-lg:max-h-[75dvh] max-lg:snap-x max-lg:scroll-pl-24 max-lg:overflow-auto"
     >
-      <table id="outlook" class="w-full min-w-[52rem] table-fixed text-left text-sm">
+      <table id="outlook" class="w-full min-w-[46rem] table-fixed text-left text-sm">
         <thead class="[&_th]:sticky [&_th]:top-0 [&_th]:z-20 [&_th]:bg-base-200 lg:[&_th]:top-[101px]">
           <tr>
-            <th scope="col" class="w-32 px-3 lg:w-48 py-2 font-semibold">Influencer</th>
+            <th
+              scope="col"
+              class="w-24 px-3 py-2 font-semibold max-lg:left-0 max-lg:z-25! max-lg:px-2 max-lg:text-xs max-lg:shadow-[1px_0_0_var(--color-base-300)] lg:w-48"
+            >
+              Influencer
+            </th>
             <th :for={topic <- @topics} scope="col" class="px-3 py-2 font-semibold">
               {spanish_topic(topic)}
             </th>
@@ -95,10 +100,13 @@ defmodule FinanfluencerWeb.VideoComponents do
         </thead>
         <tbody class="divide-y divide-base-300">
           <tr :for={{channel, views} <- @outlook}>
-            <th scope="row" class="px-3 py-3 align-top font-semibold break-words">
+            <th
+              scope="row"
+              class="px-3 py-3 align-top font-semibold break-words max-lg:sticky max-lg:left-0 max-lg:z-10 max-lg:bg-base-100 max-lg:px-2 max-lg:text-xs max-lg:shadow-[1px_0_0_var(--color-base-300)]"
+            >
               <.link navigate={~p"/influencers/#{channel}"} class="link">{channel}</.link>
             </th>
-            <td :for={name <- @topics} class="p-0 align-top">
+            <td :for={name <- @topics} class="snap-start p-0 align-top">
               <%= case views[name] do %>
                 <% nil -> %>
                   <span class="block px-3 py-3 text-base-content/60">Sin opinión</span>
