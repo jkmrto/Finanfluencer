@@ -1,5 +1,5 @@
 app = 'finanfluencer'
-primary_region = 'ams'
+primary_region = 'fra'
 swap_size_mb = 1024
 
 [env]
