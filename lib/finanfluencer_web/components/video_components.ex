@@ -1,0 +1,186 @@
+defmodule FinanfluencerWeb.VideoComponents do
+  use FinanfluencerWeb, :html
+
+  alias Finanfluencer.YouTube
+
+  attr :video, :map, required: true
+
+  def meta(assigns) do
+    ~H"""
+    <p class="text-sm text-base-content/70">
+      {[@video.channel, date(@video.published_on), @video.duration && clock(@video.duration)]
+      |> Enum.reject(&is_nil/1)
+      |> Enum.join(" · ")}
+    </p>
+    """
+  end
+
+  attr :video, :map, required: true
+
+  def status(assigns) do
+    ~H"""
+    <p :if={@video.status == :queued} class="text-sm text-base-content/70">Waiting in the queue</p>
+    <p :if={@video.status == :processing} class="flex items-center gap-2 text-sm">
+      <span class="loading loading-spinner loading-xs"></span>
+      {if @video.title, do: "Writing the summary", else: "Getting the captions"}
+    </p>
+    <p :if={@video.status == :failed} class="text-sm break-words text-error">{@video.error}</p>
+    """
+  end
+
+  attr :topic, :map, required: true
+  attr :lang, :string, default: "en", values: ~w(en es)
+
+  def stances(assigns) do
+    ~H"""
+    <span class="flex flex-wrap gap-1.5">
+      <.stance
+        :if={@topic.short_term}
+        label={if @lang == "es", do: "Corto", else: "Short"}
+        value={@topic.short_term}
+        lang={@lang}
+      />
+      <.stance
+        :if={@topic.long_term}
+        label={if @lang == "es", do: "Largo", else: "Long"}
+        value={@topic.long_term}
+        lang={@lang}
+      />
+    </span>
+    """
+  end
+
+  defp stance(assigns) do
+    ~H"""
+    <span class={[
+      "inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold whitespace-nowrap",
+      @value == :bullish && "bg-success/15 text-emerald-800 dark:text-emerald-300",
+      @value == :bearish && "bg-error/15 text-red-800 dark:text-red-300",
+      @value == :neutral && "bg-base-200 text-base-content/80",
+      @value == :not_stated && "font-normal text-base-content/70"
+    ]}>
+      {@label}: <.icon :if={@value != :not_stated} name={stance_icon(@value)} class="size-3" />
+      {stance_text(@value, @lang)}
+    </span>
+    """
+  end
+
+  def stance_text(:not_stated, "en"), do: "not stated"
+  def stance_text(value, "en"), do: value
+  def stance_text(:bullish, "es"), do: "alcista"
+  def stance_text(:bearish, "es"), do: "bajista"
+  def stance_text(:neutral, "es"), do: "neutral"
+  def stance_text(:not_stated, "es"), do: "sin indicar"
+
+  attr :outlook, :list, required: true
+  attr :topics, :list, required: true
+  attr :date, Date, required: true, doc: "the day the table refers to"
+
+  def outlook_table(assigns) do
+    ~H"""
+    <%!-- A scrolling box would stop the header from sticking to the page, so only small
+    screens, where the table does not fit, get one. --%>
+    <div
+      id="outlook-box"
+      class="mt-4 rounded-lg border border-base-300 max-lg:max-h-[75dvh] max-lg:overflow-auto"
+    >
+      <table id="outlook" class="w-full min-w-[52rem] table-fixed text-left text-sm">
+        <thead class="[&_th]:sticky [&_th]:top-0 [&_th]:z-20 [&_th]:bg-base-200 lg:[&_th]:top-[101px]">
+          <tr>
+            <th scope="col" class="w-32 px-3 py-2 font-semibold">Influencer</th>
+            <th :for={topic <- @topics} scope="col" class="px-3 py-2 font-semibold">
+              {spanish_topic(topic)}
+            </th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-base-300">
+          <tr :for={{channel, views} <- @outlook}>
+            <th scope="row" class="px-3 py-3 align-top font-semibold break-words">
+              <.link navigate={~p"/influencers/#{channel}"} class="link">{channel}</.link>
+            </th>
+            <td :for={name <- @topics} class="p-0 align-top">
+              <%= case views[name] do %>
+                <% nil -> %>
+                  <span class="block px-3 py-3 text-base-content/60">Sin opinión</span>
+                <% {video, topic} -> %>
+                  <.link
+                    navigate={~p"/videos/#{video}"}
+                    class={[
+                      "group block space-y-1.5 px-3 py-3",
+                      old?(video, @date) && "opacity-60 hover:opacity-100 focus-visible:opacity-100"
+                    ]}
+                    data-old={old?(video, @date)}
+                  >
+                    <.stances topic={topic} lang="es" />
+                    <span class="line-clamp-6 group-hover:underline">
+                      {topic.headline || topic.view}
+                    </span>
+                    <span :if={topic.guest} class="block text-xs font-semibold">
+                      Invitado: {topic.guest}
+                    </span>
+                    <span class="block text-xs text-base-content/70">{spanish_date(video.published_on)}
+                    <span :if={old?(video, @date)}>
+                      · hace {div(Date.diff(@date, video.published_on), 7)} semanas
+                    </span></span>
+                  </.link>
+              <% end %>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    """
+  end
+
+  attr :video, :map, required: true
+  attr :seconds, :integer, required: true
+
+  def timestamp(assigns) do
+    ~H"""
+    <a
+      href={YouTube.watch_url(@video.youtube_id, @seconds)}
+      data-seek={@seconds}
+      target="_blank"
+      rel="noopener"
+      class="link link-primary text-sm font-medium tabular-nums"
+      aria-label={"Play from #{clock(@seconds)}"}
+    >{clock(@seconds)}</a>
+    """
+  end
+
+  def clock(seconds) do
+    minutes = seconds |> rem(3600) |> div(60)
+    rest = seconds |> rem(60) |> pad()
+
+    if seconds >= 3600,
+      do: "#{div(seconds, 3600)}:#{pad(minutes)}:#{rest}",
+      else: "#{minutes}:#{rest}"
+  end
+
+  defp pad(number), do: number |> to_string() |> String.pad_leading(2, "0")
+
+  defp date(nil), do: nil
+  defp date(date), do: Calendar.strftime(date, "%-d %b %Y")
+
+  @spanish_months ~w(ene feb mar abr may jun jul ago sept oct nov dic)
+
+  @doc "Whether the video is more than 4 weeks older than the date."
+  def old?(video, date) do
+    video.published_on != nil and Date.diff(date, video.published_on) > 28
+  end
+
+  def spanish_date(nil), do: nil
+
+  def spanish_date(date),
+    do: "#{date.day} #{spanish_month(date)} #{date.year}"
+
+  def spanish_month(date), do: Enum.at(@spanish_months, date.month - 1)
+
+  def spanish_topic("Gold"), do: "Oro"
+  def spanish_topic("Emerging markets"), do: "Mercados emergentes"
+  def spanish_topic(topic), do: topic
+
+  defp stance_icon(:bullish), do: "hero-arrow-trending-up-mini"
+  defp stance_icon(:bearish), do: "hero-arrow-trending-down-mini"
+  defp stance_icon(:neutral), do: "hero-minus-mini"
+end
