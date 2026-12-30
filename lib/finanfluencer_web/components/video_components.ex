@@ -87,7 +87,7 @@ defmodule FinanfluencerWeb.VideoComponents do
       <table id="outlook" class="w-full min-w-[52rem] table-fixed text-left text-sm">
         <thead class="[&_th]:sticky [&_th]:top-0 [&_th]:z-20 [&_th]:bg-base-200 lg:[&_th]:top-[101px]">
           <tr>
-            <th scope="col" class="w-32 px-3 py-2 font-semibold">Influencer</th>
+            <th scope="col" class="w-32 px-3 lg:w-48 py-2 font-semibold">Influencer</th>
             <th :for={topic <- @topics} scope="col" class="px-3 py-2 font-semibold">
               {spanish_topic(topic)}
             </th>
@@ -111,7 +111,9 @@ defmodule FinanfluencerWeb.VideoComponents do
                     ]}
                     data-old={old?(video, @date)}
                   >
-                    <.stances topic={topic} lang="es" />
+                    <div class="[&>*]:flex-col [&>*]:items-start">
+                      <.stances topic={topic} lang="es" />
+                    </div>
                     <span class="line-clamp-6 group-hover:underline">
                       {topic.headline || topic.view}
                     </span>

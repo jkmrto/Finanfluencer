@@ -58,7 +58,7 @@ defmodule FinanfluencerWeb.VideoLive.Show do
           title="Video player"
           allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
           referrerpolicy="strict-origin-when-cross-origin"
-          class="aspect-video w-full rounded-lg bg-base-200"
+          class="aspect-video w-full max-w-4xl rounded-lg bg-base-200"
         ></iframe>
       </div>
 
