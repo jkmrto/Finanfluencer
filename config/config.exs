@@ -10,15 +10,6 @@ import Config
 # Topics to track in every video
 config :finanfluencer, topics: ["Gold", "S&P 500", "Bitcoin", "Emerging markets"]
 
-# Channels checked for new videos
-config :finanfluencer,
-  channels: [
-    "@Misterpuertas",
-    "@HectorChamizo",
-    "channel/UCPQ2dheMajZPnIleYZHzblg",
-    "channel/UCGBuHt_WnA9W9VlIE7FOowA"
-  ]
-
 config :finanfluencer,
   ecto_repos: [Finanfluencer.Repo],
   generators: [timestamp_type: :utc_datetime]

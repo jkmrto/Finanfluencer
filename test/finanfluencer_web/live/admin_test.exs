@@ -51,6 +51,7 @@ defmodule FinanfluencerWeb.AdminTest do
 
     assert conn |> get(~p"/admin") |> response(401)
     assert conn |> get(~p"/admin/videos/#{video}") |> response(401)
+    assert conn |> get(~p"/admin/channels") |> response(401)
     assert conn |> get(~p"/") |> html_response(200)
 
     wrong = put_req_header(conn, "authorization", Plug.BasicAuth.encode_basic_auth("me", "no"))

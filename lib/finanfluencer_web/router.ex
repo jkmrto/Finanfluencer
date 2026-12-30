@@ -30,6 +30,7 @@ defmodule FinanfluencerWeb.Router do
     live_session :admin, on_mount: {FinanfluencerWeb.Admin, :admin} do
       live "/", VideoLive.Index
       live "/videos/:id", VideoLive.Show
+      live "/channels", ChannelLive.Index
     end
   end
 

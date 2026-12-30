@@ -10,7 +10,7 @@ Then open <http://localhost:4000>. For a summary in the terminal: `mix summarize
 
 It needs [`uv`](https://docs.astral.sh/uv/), which runs `yt-dlp`, and `claude`, signed in.
 
-Change the topics and the channels checked for new videos in `config/config.exs`.
+Change the topics in `config/config.exs`, and the channels in the Canales tab of `/admin`.
 
 `/` is the public table. Adding, retrying and deleting videos is under `/admin`.
 

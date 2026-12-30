@@ -1,4 +1,6 @@
 defmodule Finanfluencer.FakeYouTube do
+  def latest("@blocked"), do: {:error, "yt-dlp: ERROR"}
+
   def latest("@one") do
     {:ok,
      [
@@ -9,7 +11,26 @@ defmodule Finanfluencer.FakeYouTube do
      ]}
   end
 
-  def latest("@blocked"), do: {:error, "yt-dlp: ERROR"}
+  def history("@gone", _months), do: {:error, "yt-dlp: ERROR: HTTP Error 404: Not Found"}
+
+  def history("@new", _months) do
+    today = Date.utc_today()
+    monday = Date.beginning_of_week(today)
+    video = &%{id: &1, title: &2, published_on: &3}
+
+    {:ok,
+     %{
+       name: "New Channel",
+       videos: [
+         video.("market00001", "La bolsa sube", Date.add(monday, -1)),
+         video.("asset000001", "El oro sube", Date.add(monday, -2)),
+         video.("savings0001", "Cómo ahorrar", Date.add(monday, -8)),
+         video.("known000001", "Bitcoin cae", Date.add(monday, -15)),
+         video.("sameweek001", "El oro cae", Date.add(monday, -16)),
+         video.("tooold00001", "El oro cae", Date.add(today, -400))
+       ]
+     }}
+  end
 
   def fetch("nocaptions1"), do: {:error, "This video has no captions."}
 

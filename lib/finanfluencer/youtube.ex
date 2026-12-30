@@ -34,23 +34,70 @@ defmodule Finanfluencer.YouTube do
   end
 
   @doc "The latest published videos of a channel, newest first."
-  def latest(channel) do
+  def latest(channel), do: list_videos(channel, 15, "youtube:lang=es")
+
+  @doc """
+  The channel's name and its videos of about the last `months`, newest first, with estimated
+  dates. It assumes at most a video a day or so.
+  """
+  def history(channel, months) do
+    limit = min(45 * months, 400)
+
+    # YouTube gives either the original titles or the dates, so it takes two lists.
+    [titles, dates] =
+      ["youtube:lang=es", "youtubetab:approximate_date"]
+      |> Task.async_stream(&list_videos(channel, limit, &1), timeout: :infinity)
+      |> Enum.map(fn {:ok, result} -> result end)
+
+    with {:ok, titles} <- titles, {:ok, dates} <- dates do
+      titles = Map.new(titles, &{&1.id, &1.title})
+      videos = for v <- estimate_dates(dates), do: %{v | title: titles[v.id] || v.title}
+      {:ok, %{name: List.first(dates)[:channel], videos: videos}}
+    end
+  end
+
+  @doc """
+  YouTube only says "2 months ago", so many videos share a date. This spreads them evenly
+  until the next older date.
+  """
+  def estimate_dates(videos) do
+    groups = videos |> Enum.filter(& &1.published_on) |> Enum.chunk_by(& &1.published_on)
+    older = groups |> Enum.drop(1) |> Enum.map(&hd(&1).published_on)
+
+    groups
+    |> Enum.zip(older ++ [nil])
+    |> Enum.flat_map(fn {[%{published_on: date} | _] = group, next} ->
+      days = Date.diff(date, next || Date.add(date, -30))
+
+      for {video, index} <- Enum.with_index(group),
+          do: %{video | published_on: Date.add(date, -div(index * days, length(group)))}
+    end)
+  end
+
+  defp list_videos(channel, limit, extractor_args) do
     TmpDir.with_dir(fn dir ->
       args =
-        ["--flat-playlist", "--playlist-end", "15", "--extractor-args", "youtube:lang=es"] ++
+        ["--flat-playlist", "--playlist-end", "#{limit}", "--extractor-args", extractor_args] ++
           ["--match-filters", "live_status!=?is_upcoming & live_status!=?is_live"] ++
-          ["--print-to-file", "%(.{id,title})j", "videos.jsonl"] ++
+          ["--print-to-file", "%(.{id,title,upload_date,playlist_channel})j", "videos.jsonl"] ++
           ["--", "https://www.youtube.com/#{channel}/videos"]
 
       with :ok <- yt_dlp(args, dir) do
-        videos =
-          dir
-          |> Path.join("videos.jsonl")
-          |> File.stream!()
-          |> Enum.map(&JSON.decode!/1)
-          |> Enum.map(&%{id: &1["id"], title: &1["title"]})
+        file = Path.join(dir, "videos.jsonl")
 
-        {:ok, videos}
+        # There is no file for a channel without videos.
+        lines =
+          if File.exists?(file), do: file |> File.stream!() |> Enum.map(&JSON.decode!/1), else: []
+
+        {:ok,
+         for line <- lines do
+           %{
+             id: line["id"],
+             title: line["title"],
+             channel: line["playlist_channel"],
+             published_on: parse_date(line["upload_date"])
+           }
+         end}
       end
     end)
   end

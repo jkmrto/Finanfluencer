@@ -35,7 +35,7 @@ defmodule Finanfluencer.Application do
 
   defp worker do
     if Application.get_env(:finanfluencer, :start_worker, true),
-      do: [Finanfluencer.Videos.Worker],
+      do: [Finanfluencer.Videos.Worker, Finanfluencer.Channels.Importer],
       else: []
   end
 

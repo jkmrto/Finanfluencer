@@ -183,4 +183,61 @@ defmodule FinanfluencerWeb.VideoComponents do
   defp stance_icon(:bullish), do: "hero-arrow-trending-up-mini"
   defp stance_icon(:bearish), do: "hero-arrow-trending-down-mini"
   defp stance_icon(:neutral), do: "hero-minus-mini"
+
+  attr :counts, :map, required: true
+  attr :paused?, :boolean, required: true
+
+  def queue(assigns) do
+    counts = assigns.counts
+    pending = Map.get(counts, :queued, 0) + Map.get(counts, :processing, 0)
+    assigns = assign(assigns, pending: pending, failed: Map.get(counts, :failed, 0))
+
+    ~H"""
+    <div id="queue" lang="es" role="status" class="mt-4 text-sm">
+      <p :if={@pending > 0} class="flex items-center gap-2 font-semibold">
+        <span :if={not @paused?} class="loading loading-spinner loading-xs"></span>
+        {if @pending == 1,
+          do: "Queda 1 vídeo por procesar",
+          else: "Quedan #{@pending} vídeos por procesar"}
+      </p>
+      <p :if={@paused?} id="paused" class="mt-1 text-base-content/70">
+        En pausa por un límite de Claude o YouTube. Se reintenta solo cada media hora.
+      </p>
+      <p :if={@pending == 0 and @counts != %{}} class="text-base-content/70">
+        No queda ningún vídeo por procesar
+      </p>
+      <p :if={@failed > 0} class="mt-1 text-error">
+        {if @failed == 1, do: "1 vídeo ha fallado", else: "#{@failed} vídeos han fallado"}
+      </p>
+    </div>
+    """
+  end
+
+  attr :current, :atom, required: true
+
+  def admin_tabs(assigns) do
+    ~H"""
+    <nav class="mb-8 flex gap-6 border-b border-base-300" lang="es" aria-label="Administración">
+      <.link
+        :for={
+          {label, tab, path} <- [
+            {"Vídeos", :videos, ~p"/admin"},
+            {"Canales", :channels, ~p"/admin/channels"}
+          ]
+        }
+        navigate={path}
+        aria-current={tab == @current && "page"}
+        class={[
+          "-mb-px border-b-2 pb-2 font-semibold",
+          if(tab == @current,
+            do: "border-primary",
+            else: "border-transparent text-base-content/70 hover:text-base-content"
+          )
+        ]}
+      >
+        {label}
+      </.link>
+    </nav>
+    """
+  end
 end

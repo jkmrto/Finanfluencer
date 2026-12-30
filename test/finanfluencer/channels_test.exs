@@ -12,12 +12,62 @@ defmodule Finanfluencer.ChannelsTest do
     refute Channels.relevant?("Cómo ahorrar tus primeros 100.000€")
   end
 
+  test "reads the channel from its link" do
+    for {url, path} <- [
+          {"https://www.youtube.com/@HectorChamizo", "@HectorChamizo"},
+          {" youtube.com/@some.name/videos?view=0 ", "@some.name"},
+          {"@handle", "@handle"},
+          {"https://www.youtube.com/channel/UCGBuHt_WnA9W9VlIE7FOowA",
+           "channel/UCGBuHt_WnA9W9VlIE7FOowA"}
+        ],
+        do: assert(Channels.channel_path(url) == {:ok, path})
+
+    for url <- [
+          "https://www.youtube.com/watch?v=TL7I7KduGrk",
+          "https://example.com/@name",
+          "--exec x",
+          "@a --exec"
+        ],
+        do: assert({:error, _} = Channels.channel_path(url))
+  end
+
+  test "queues the best related video of each week without one" do
+    {:ok, _} = Videos.add_video("https://youtu.be/known000001")
+    {:ok, channel} = Channels.add_channel("@new", 12)
+    Channels.import_videos(channel.id)
+
+    assert ["known000001", "asset000001"] = youtube_ids()
+    assert %{name: "New Channel", status: :ready, added: 1} = channel("@new")
+  end
+
+  test "keeps the error when the channel cannot be read" do
+    {:ok, channel} = Channels.add_channel("@gone", 1)
+    Channels.import_videos(channel.id)
+    assert %{status: :failed, error: "yt-dlp" <> _} = channel("@gone")
+
+    assert {:ok, %{id: id, status: :searching}} = Channels.add_channel("@GONE", 1)
+    assert id == channel.id
+  end
+
+  test "spreads the videos that share an approximate date" do
+    videos =
+      for {id, date} <- [a: ~D[2026-12-01], b: ~D[2026-12-01], c: ~D[2026-11-01]],
+          do: %{id: id, published_on: date}
+
+    assert [~D[2026-12-01], ~D[2026-11-16], ~D[2026-11-01]] =
+             videos |> Finanfluencer.YouTube.estimate_dates() |> Enum.map(& &1.published_on)
+  end
+
   test "adds the new related videos and stops at the first known one" do
+    Repo.delete_all(Channels.Channel)
+
+    for path <- ["@one", "@blocked"],
+        do: Repo.insert!(%Channels.Channel{path: path, status: :ready})
+
     {:ok, _} = Videos.add_video("https://youtu.be/known000000")
     Channels.check()
 
-    assert ["known000000", "goldnew0000"] =
-             Videos.list_videos() |> Enum.sort_by(& &1.id) |> Enum.map(& &1.youtube_id)
+    assert ["known000000", "goldnew0000"] = youtube_ids()
 
     assert Channels.check() == []
   end
@@ -28,4 +78,9 @@ defmodule Finanfluencer.ChannelsTest do
     assert Videos.get_video(video.id).status == :queued
     assert Videos.paused?()
   end
+
+  defp youtube_ids,
+    do: Videos.list_videos() |> Enum.sort_by(& &1.id) |> Enum.map(& &1.youtube_id)
+
+  defp channel(path), do: Enum.find(Channels.list_channels(), &(&1.path == path))
 end
