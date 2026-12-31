@@ -29,6 +29,17 @@ defmodule Finanfluencer.YouTubeTest do
     assert YouTube.caption_track(info) == {"--write-auto-subs", "en-orig"}
   end
 
+  test "caption_track/1 never picks a dub or a translation" do
+    auto = %{"en-orig" => [], "pt-orig" => [], "es" => []}
+    assert YouTube.caption_track(%{"language" => "es-US", "automatic_captions" => auto}) == nil
+
+    auto = Map.take(auto, ["en-orig", "es"])
+    assert YouTube.caption_track(%{"language" => "es-US", "automatic_captions" => auto}) == nil
+
+    assert YouTube.caption_track(%{"language" => "es", "automatic_captions" => %{"es" => []}}) ==
+             {"--write-auto-subs", "es"}
+  end
+
   test "caption_track/1 prefers manual captions and ignores live chat" do
     auto = %{"es-orig" => []}
 

@@ -24,6 +24,13 @@ defmodule Finanfluencer.Summarizer do
   in passing. The list can be empty. Emerging markets includes views on individual emerging
   countries, such as China, India or Brazil; name them in `view` and `headline`.
 
+  Each entry is what one person, the channel host or a guest, expects. Hosts often present the
+  forecasts of banks, fund managers, analysts or reports. Those are not the host's view unless
+  they say they agree or draw their own expectation from them. If the host only passes them on,
+  leave the topic out. If the host also gives a view, `headline`, `short_term` and `long_term`
+  describe only the host's, and `view` says which part comes from someone else. Never blend the
+  host's view with a guest's: use the host's if they give a clear one, otherwise the guest's.
+
   - `headline`: in Spanish, at most 12 words, what the speaker expects and the main reason, in
     plain words for a reader who knows nothing about technical analysis. Never mention moving
     averages, supports, resistances, gamma, option expiries, Fibonacci, overbought or similar

@@ -121,7 +121,7 @@ defmodule Finanfluencer.YouTube do
         [] -> {:error, "YouTube did not return the captions. It may be rate limiting."}
       end
     else
-      nil -> {:error, "This video has no captions."}
+      nil -> {:error, "YouTube does not offer the original captions of this video."}
       error -> error
     end
   end
@@ -138,7 +138,9 @@ defmodule Finanfluencer.YouTube do
     cond do
       track = find_language(manual, spoken) -> {"--write-subs", track}
       track = find_language(originals, spoken) -> {"--write-auto-subs", track}
-      track = find_language(auto, spoken) -> {"--write-auto-subs", track}
+      track = originals == [] && find_language(auto, spoken) -> {"--write-auto-subs", track}
+      # Only dubs are left, or machine translations of them.
+      spoken -> nil
       match?([_], originals) -> {"--write-auto-subs", hd(originals)}
       manual != [] -> {"--write-subs", hd(manual)}
       true -> nil
