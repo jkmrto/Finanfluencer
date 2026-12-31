@@ -23,7 +23,7 @@ defmodule Finanfluencer.Videos do
   """
   def outlook(videos) do
     videos
-    |> Enum.filter(&(&1.channel && &1.topics != []))
+    |> Enum.filter(&(&1.status == :done and &1.topics != []))
     |> Enum.sort_by(&{Date.to_gregorian_days(&1.published_on || ~D[0000-01-01]), &1.id})
     |> Enum.group_by(& &1.channel)
     |> Enum.map(fn {channel, videos} ->

@@ -153,13 +153,15 @@ defmodule FinanfluencerWeb.VideoLiveTest do
     assert html =~ "Ana new"
   end
 
-  test "prefers an influencer's own view over a later guest's" do
+  test "prefers an influencer's own view over a later guest's and skips failed videos" do
     topic = &%{name: &1, short_term: :bullish, long_term: :bullish, guest: &2}
-    own = %Videos.Video{id: 1, channel: "Ana", published_on: ~D[2026-12-01]}
-    interview = %Videos.Video{id: 2, channel: "Ana", published_on: ~D[2026-12-10]}
+    own = %Videos.Video{id: 1, status: :done, channel: "Ana", published_on: ~D[2026-12-01]}
+    failed = %{own | id: 3, status: :failed, published_on: ~D[2026-12-20]}
+    interview = %{own | id: 2, published_on: ~D[2026-12-10]}
 
     videos = [
       %{own | topics: [topic.("Gold", nil)]},
+      %{failed | topics: [topic.("Gold", nil)]},
       %{interview | topics: [topic.("Gold", "Eva"), topic.("Bitcoin", "Eva")]}
     ]
 
