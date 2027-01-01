@@ -9,15 +9,39 @@ defmodule FinanfluencerWeb.Admin do
   use FinanfluencerWeb, :verified_routes
 
   import Plug.Conn, except: [assign: 3]
-  import Phoenix.Component, only: [assign: 3]
+  import Phoenix.Component, only: [assign: 2, assign: 3]
+  require Phoenix.LiveView
+  alias Finanfluencer.{ClaudeUsage, Settings}
 
   def on_mount(:public, _params, _session, socket),
-    do: {:cont, socket |> assign(:admin?, false) |> reload_when_outdated()}
+    do: {:cont, socket |> assign(admin?: false, usage: nil) |> reload_when_outdated()}
 
   def on_mount(:admin, _params, session, socket) do
     if logged_in?(session["admin"]),
-      do: {:cont, socket |> assign(:admin?, true) |> reload_when_outdated()},
+      do: {:cont, socket |> assign(:admin?, true) |> track_usage() |> reload_when_outdated()},
       else: {:halt, Phoenix.LiveView.redirect(socket, to: ~p"/admin/login")}
+  end
+
+  # The header of the admin pages shows the usage and the limit, which is part of the videos.
+  # An open page never asks Claude on its own, as that spends the plan.
+  defp track_usage(socket) do
+    if Phoenix.LiveView.connected?(socket), do: ClaudeUsage.subscribe()
+
+    socket
+    |> load_usage()
+    |> Phoenix.LiveView.attach_hook(:usage, :handle_info, fn
+      :usage_changed, socket -> {:halt, load_usage(socket)}
+      {:video_changed, nil}, socket -> {:cont, load_usage(socket)}
+      _message, socket -> {:cont, socket}
+    end)
+  end
+
+  defp load_usage(socket) do
+    limit = Settings.get().session_limit
+
+    Phoenix.LiveView.assign_async(socket, :usage, fn ->
+      with {:ok, usage} <- ClaudeUsage.get(), do: {:ok, %{usage: Map.put(usage, :limit, limit)}}
+    end)
   end
 
   # A tab left open during a deploy would show the new page with the old styles.

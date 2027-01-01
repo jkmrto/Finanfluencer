@@ -33,19 +33,22 @@ defmodule FinanfluencerWeb.Layouts do
 
   attr :admin?, :boolean, default: false, doc: "whether the page is part of the admin panel"
 
+  attr :usage, :any, default: nil, doc: "the async usage of Claude, on the admin pages"
+
   slot :inner_block, required: true
 
   def app(assigns) do
     ~H"""
-    <header class="border-b border-base-300">
+    <header class="relative border-b border-base-300">
       <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-6">
         <.link navigate={~p"/"} class="text-lg font-bold tracking-tight">Finanfluencer</.link>
         <div class="flex items-center gap-2 sm:gap-4">
+          <.usage_bar :if={@usage} usage={@usage} />
           <.link
             :if={FinanfluencerWeb.Admin.open?()}
             id="admin-link"
             href={~p"/admin"}
-            class="btn btn-sm"
+            class={["btn btn-sm", @admin? && "max-sm:hidden"]}
           >
             Admin
           </.link>
@@ -75,6 +78,79 @@ defmodule FinanfluencerWeb.Layouts do
 
     <.flash_group flash={@flash} />
     """
+  end
+
+  defp usage_bar(assigns) do
+    ~H"""
+    <div id="claude-usage" class="group/usage text-sm sm:relative">
+      <button
+        type="button"
+        aria-describedby="claude-usage-detail"
+        class="flex cursor-help items-center gap-x-1.5 gap-y-1 rounded-md px-1.5 py-1 transition-colors hover:bg-base-200 max-sm:flex-col-reverse max-sm:text-xs"
+      >
+        <.icon name="hero-bolt-mini" class="size-4 text-base-content/70 max-sm:hidden" />
+        <span class="sr-only">Uso de Claude en la sesión de 5 horas:</span>
+        <.async_result :let={usage} assign={@usage}>
+          <:loading><span class="loading loading-spinner loading-xs"></span></:loading>
+          <:failed>
+            <span aria-hidden="true">–</span><span class="sr-only">no disponible</span>
+          </:failed>
+          <span class="relative h-1.5 w-10 rounded-full bg-base-300 sm:h-2 sm:w-20" aria-hidden="true">
+            <span
+              class={[
+                "absolute inset-y-0 left-0 rounded-full transition-[width]",
+                if(usage.session.percent >= 90, do: "bg-error", else: "bg-primary")
+              ]}
+              style={"width: #{min(usage.session.percent, 100)}%"}
+            ></span>
+            <span
+              class="absolute -inset-y-0.5 w-0.5 -translate-x-1/2 bg-base-content"
+              style={"left: #{usage.limit}%"}
+            ></span>
+          </span>
+          <span id="claude-usage-percent" class="font-semibold tabular-nums">
+            {usage.session.percent} %
+          </span>
+        </.async_result>
+      </button>
+      <div
+        id="claude-usage-detail"
+        role="tooltip"
+        class="pointer-events-none invisible absolute top-full right-0 z-40 mt-1 w-64 max-sm:inset-x-4 max-sm:w-auto rounded-lg border border-base-300 bg-base-100 p-3 opacity-0 shadow-lg transition-opacity group-focus-within/usage:visible group-focus-within/usage:opacity-100 group-hover/usage:visible group-hover/usage:opacity-100"
+      >
+        <p class="font-semibold">Uso de tu plan de Claude</p>
+        <.async_result :let={usage} assign={@usage}>
+          <:loading>Consultando...</:loading>
+          <:failed>No se ha podido consultar.</:failed>
+          <dl class="mt-2 space-y-2">
+            <div :for={
+              {label, window} <- [{"Sesión de 5 horas", usage.session}, {"Semana", usage.week}]
+            }>
+              <dt class="flex justify-between">
+                {label} <span class="font-semibold tabular-nums">{window.percent} %</span>
+              </dt>
+              <dd class="text-xs text-base-content/70">{renews(window.resets_at)}</dd>
+            </div>
+          </dl>
+          <p class="mt-2 border-t border-base-300 pt-2 text-xs text-base-content/70">
+            Los vídeos paran al {usage.limit} % de la sesión, en la marca de la barra. Se cambia
+            en la pestaña de la cola.
+          </p>
+        </.async_result>
+      </div>
+    </div>
+    """
+  end
+
+  defp renews(resets_at) do
+    minutes = DateTime.diff(resets_at, DateTime.utc_now(), :minute)
+
+    cond do
+      minutes <= 0 -> "Ya se ha renovado"
+      minutes < 60 -> "Se renueva en #{minutes} min"
+      minutes < 24 * 60 -> "Se renueva en #{div(minutes, 60)} h #{rem(minutes, 60)} min"
+      true -> "Se renueva en #{div(minutes, 1440)} d #{minutes |> rem(1440) |> div(60)} h"
+    end
   end
 
   @doc """
