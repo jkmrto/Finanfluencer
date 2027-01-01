@@ -1,6 +1,6 @@
 # Finanfluencer
 
-Paste a YouTube video and get an English summary, the 5 main points and the speaker's view
+Paste a YouTube video and get a summary in Spanish, the 5 main points and the speaker's view
 on the topics you follow.
 
     mix setup

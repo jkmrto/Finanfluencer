@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # New vulnerabilities appear in code that has not changed.
+    - cron: "0 6 * * 1"
+
+permissions:
+  contents: read
+
+env:
+  MIX_ENV: test
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Tests
+            run: |
+              mix compile --warnings-as-errors
+              mix deps.unlock --check-unused
+              mix format --check-formatted
+              mix test
+          - name: Security
+            run: |
+              mix deps.audit
+              mix hex.audit
+              mix sobelow --config
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
+        with:
+          elixir-version: "1.19.5"
+          otp-version: "28"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            deps
+            _build
+          key: mix-${{ matrix.name }}-${{ hashFiles('mix.lock') }}
+      - run: mix deps.get --check-locked
+      - run: ${{ matrix.run }}
