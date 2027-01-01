@@ -91,6 +91,17 @@ defmodule Finanfluencer.ChannelsTest do
     assert Videos.paused?()
   end
 
+  test "new uploads go before older videos in the queue" do
+    add = fn id, at ->
+      Repo.insert!(%Videos.Video{youtube_id: id, status: :queued, inserted_at: at}).id
+    end
+
+    newest = add.("backfill001", ~U[2026-12-01 10:00:00Z])
+    oldest = add.("backfill002", ~U[2026-12-01 10:00:00Z])
+    upload = add.("upload00001", ~U[2026-12-02 10:00:00Z])
+    assert Videos.list_unfinished_ids() == [upload, newest, oldest]
+  end
+
   test "the queue leaves part of the 5-hour window free" do
     {:ok, video} = Videos.add_video("https://youtu.be/goldnew0000")
     {:ok, usage} = Finanfluencer.FakeSummarizer.usage()
@@ -101,7 +112,7 @@ defmodule Finanfluencer.ChannelsTest do
     assert Videos.paused?()
     refute_received {:fetched, _}
 
-    ClaudeUsage.put(put_in(usage.session.percent, 74))
+    {:ok, _} = Videos.update_settings(%{session_limit: 80})
     assert Videos.process(video.id).status == :done
   end
 

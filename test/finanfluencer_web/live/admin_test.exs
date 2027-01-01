@@ -93,4 +93,16 @@ defmodule FinanfluencerWeb.AdminTest do
     refute has_element?(view, "#retry-failed")
     assert %{status: :queued, error: nil} = Videos.get_video(video.id)
   end
+
+  test "changes the usage limit and keeps it", %{conn: conn} do
+    for path <- [~p"/admin", ~p"/admin/channels"], limit <- [40, 60] do
+      {:ok, view, _} = live(conn, path)
+      view |> form("#settings-form", settings: %{session_limit: limit}) |> render_submit()
+      assert Finanfluencer.Settings.get().session_limit == limit
+
+      view |> form("#settings-form", settings: %{session_limit: 101}) |> render_submit()
+      assert has_element?(view, "#session-limit.input-error")
+      assert Finanfluencer.Settings.get().session_limit == limit
+    end
+  end
 end

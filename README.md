@@ -31,4 +31,4 @@ delete `finanfluencer_dev.db-wal` and `finanfluencer_dev.db-shm`, and copy the b
 
 With Claude set up, the channels are checked for new videos every 6 hours. When Claude or YouTube reach a
 limit, the queue waits and tries again every 30 minutes. It also stops at 75% of the plan's
-5-hour window, which leaves the rest for other uses.
+5-hour window, which leaves the rest for other uses. The admin panel changes that limit.

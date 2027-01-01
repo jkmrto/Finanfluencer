@@ -5,21 +5,21 @@ defmodule Finanfluencer.ClaudeUsage do
   """
   use GenServer
 
+  alias Finanfluencer.Settings
+
   @max_age_minutes 10
-  @session_limit 75
 
   def start_link(_), do: GenServer.start_link(__MODULE__, nil, name: __MODULE__)
 
   @doc "Returns `{:ok, %{session: window, week: window}}` or `{:error, message}`."
   def get, do: GenServer.call(__MODULE__, :get, :infinity)
 
-  @doc "The share of the 5-hour window, in percent, at which videos stop being processed."
-  def session_limit, do: @session_limit
-
   @doc "Returns `:ok` while the plan has room for videos, leaving the rest for other uses."
   def check_room do
+    limit = Settings.get().session_limit
+
     case get() do
-      {:ok, %{session: %{percent: percent}}} when percent >= @session_limit ->
+      {:ok, %{session: %{percent: percent}}} when percent >= limit ->
         {:error, "Usage limit for videos reached: #{percent}% of the 5-hour window."}
 
       {:ok, _usage} ->

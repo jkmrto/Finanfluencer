@@ -1,7 +1,7 @@
 defmodule FinanfluencerWeb.VideoComponents do
   use FinanfluencerWeb, :html
 
-  alias Finanfluencer.{ClaudeUsage, YouTube}
+  alias Finanfluencer.YouTube
 
   attr :video, :map, required: true
 
@@ -239,6 +239,7 @@ defmodule FinanfluencerWeb.VideoComponents do
   attr :counts, :map, required: true
   attr :paused?, :boolean, required: true
   attr :usage, Phoenix.LiveView.AsyncResult, required: true
+  attr :settings, Phoenix.HTML.Form, required: true
 
   def queue(assigns) do
     counts = assigns.counts
@@ -254,7 +255,7 @@ defmodule FinanfluencerWeb.VideoComponents do
           else: "Quedan #{@pending} vídeos por procesar"}
       </p>
       <p :if={@paused?} id="paused" class="mt-1 text-base-content/70">
-        En pausa por un límite de Claude o YouTube. Se reintenta solo cada media hora.
+        En pausa por un límite de uso. Se reintenta solo cada media hora.
       </p>
       <p :if={@pending == 0 and @counts != %{}} class="text-base-content/70">
         No queda ningún vídeo por procesar
@@ -286,10 +287,26 @@ defmodule FinanfluencerWeb.VideoComponents do
           <.usage_window label="Sesión de 5 horas" window={usage.session} />
           <.usage_window label="Semana" window={usage.week} />
         </div>
-        <p class="mt-2 text-base-content/70">
-          Los vídeos se paran cuando la sesión llega al {ClaudeUsage.session_limit()} %, para dejarte el resto.
-        </p>
       </.async_result>
+      <.form for={@settings} id="settings-form" phx-submit="save_settings" class="mt-4">
+        <label for="session-limit">Parar los vídeos cuando la sesión de 5 horas llegue al</label>
+        <div class="mt-1 flex items-center gap-2">
+          <.input
+            field={@settings[:session_limit]}
+            id="session-limit"
+            type="number"
+            min="0"
+            max="100"
+            required
+            class="input input-sm w-20 tabular-nums"
+          />
+          <span>%</span>
+          <button class="btn btn-sm" phx-disable-with="Guardando...">Guardar</button>
+        </div>
+        <p class="mt-1 text-base-content/70">
+          El resto queda libre para ti. Con 0 no se procesa ningún vídeo.
+        </p>
+      </.form>
     </section>
     """
   end

@@ -2,7 +2,7 @@ defmodule FinanfluencerWeb.VideoLive.Index do
   use FinanfluencerWeb, :live_view
 
   import FinanfluencerWeb.VideoComponents
-  alias Finanfluencer.{ClaudeUsage, Videos}
+  alias Finanfluencer.{ClaudeUsage, Settings, Videos}
 
   @impl true
   def mount(_params, _session, socket) do
@@ -13,7 +13,8 @@ defmodule FinanfluencerWeb.VideoLive.Index do
      |> assign(
        page_title: "Qué esperan los influencers",
        form: to_form(%{"url" => ""}),
-       error: nil
+       error: nil,
+       settings: to_form(Settings.change(Settings.get()))
      )
      |> load_usage()}
   end
@@ -40,6 +41,19 @@ defmodule FinanfluencerWeb.VideoLive.Index do
   def handle_event("retry_failed", _params, %{assigns: %{admin?: true}} = socket) do
     Videos.retry_failed()
     {:noreply, load_videos(socket)}
+  end
+
+  def handle_event("save_settings", %{"settings" => attrs}, %{assigns: %{admin?: true}} = socket) do
+    case Videos.update_settings(attrs) do
+      {:ok, settings} ->
+        {:noreply,
+         socket
+         |> assign(settings: to_form(Settings.change(settings)))
+         |> put_flash(:info, "Límite guardado")}
+
+      {:error, changeset} ->
+        {:noreply, assign(socket, settings: to_form(changeset))}
+    end
   end
 
   def handle_event("week", %{"index" => index}, socket) do
@@ -252,7 +266,7 @@ defmodule FinanfluencerWeb.VideoLive.Index do
         <p :if={@error} id="url-error" class="mt-2 text-sm text-error">{@error}</p>
       </.form>
 
-      <.queue :if={@admin?} counts={@counts} paused?={@paused?} usage={@usage} />
+      <.queue :if={@admin?} counts={@counts} paused?={@paused?} usage={@usage} settings={@settings} />
 
       <section :if={@outlook != []} lang="es" class="contents" aria-labelledby="outlook-heading">
         <h2 id="outlook-heading" class={["text-xl font-bold", @admin? && "mt-10"]}>

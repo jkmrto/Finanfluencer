@@ -2,7 +2,7 @@ defmodule FinanfluencerWeb.ChannelLive.Index do
   use FinanfluencerWeb, :live_view
 
   import FinanfluencerWeb.VideoComponents
-  alias Finanfluencer.{Channels, ClaudeUsage, Videos}
+  alias Finanfluencer.{Channels, ClaudeUsage, Settings, Videos}
 
   @impl true
   def mount(_params, _session, socket) do
@@ -13,7 +13,13 @@ defmodule FinanfluencerWeb.ChannelLive.Index do
 
     {:ok,
      socket
-     |> assign(page_title: "Canales", url: "", months: "12", error: nil)
+     |> assign(
+       page_title: "Canales",
+       url: "",
+       months: "12",
+       error: nil,
+       settings: to_form(Settings.change(Settings.get()))
+     )
      |> load_channels()
      |> load_usage()}
   end
@@ -29,6 +35,19 @@ defmodule FinanfluencerWeb.ChannelLive.Index do
   def handle_event("retry_failed", _params, socket) do
     Videos.retry_failed()
     {:noreply, load_channels(socket)}
+  end
+
+  def handle_event("save_settings", %{"settings" => attrs}, socket) do
+    case Videos.update_settings(attrs) do
+      {:ok, settings} ->
+        {:noreply,
+         socket
+         |> assign(settings: to_form(Settings.change(settings)))
+         |> put_flash(:info, "Límite guardado")}
+
+      {:error, changeset} ->
+        {:noreply, assign(socket, settings: to_form(changeset))}
+    end
   end
 
   def handle_event("search", %{"id" => id}, socket) do
@@ -109,7 +128,7 @@ defmodule FinanfluencerWeb.ChannelLive.Index do
           </p>
         </form>
 
-        <.queue counts={@counts} paused?={@paused?} usage={@usage} />
+        <.queue counts={@counts} paused?={@paused?} usage={@usage} settings={@settings} />
 
         <h2 class="mt-10 text-xl font-bold">Canales que sigues</h2>
         <p :if={@channels == []} class="mt-4 text-base-content/70">Todavía no sigues ningún canal.</p>

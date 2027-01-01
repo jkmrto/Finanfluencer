@@ -1,7 +1,7 @@
 defmodule Finanfluencer.Videos do
   import Ecto.Query
 
-  alias Finanfluencer.{ClaudeUsage, Repo}
+  alias Finanfluencer.{ClaudeUsage, Repo, Settings}
   alias Finanfluencer.Videos.{Video, Worker}
   alias Finanfluencer.YouTube
 
@@ -37,15 +37,28 @@ defmodule Finanfluencer.Videos do
     |> Enum.sort_by(fn {channel, _} -> String.downcase(channel) end)
   end
 
+  @doc "The last added go first, so new uploads do not wait behind a channel's old videos."
   def list_unfinished_ids do
     Repo.all(
-      from v in Video, where: v.status in [:queued, :processing], order_by: v.id, select: v.id
+      from v in Video,
+        where: v.status in [:queued, :processing],
+        order_by: [desc: v.inserted_at, asc: v.id],
+        select: v.id
     )
   end
 
   @doc "Whether the queue is waiting for a Claude or YouTube limit to pass."
   def paused?,
     do: Repo.exists?(from v in Video, where: v.status == :queued and not is_nil(v.error))
+
+  @doc "Saves the settings. A paused queue checks the new limit straight away."
+  def update_settings(attrs) do
+    with {:ok, settings} <- Settings.update(attrs) do
+      Worker.resume()
+      Phoenix.PubSub.broadcast(@pubsub, "videos", {:video_changed, nil})
+      {:ok, settings}
+    end
+  end
 
   def known_youtube_ids(youtube_ids) do
     Repo.all(from v in Video, where: v.youtube_id in ^youtube_ids, select: v.youtube_id)
@@ -93,7 +106,7 @@ defmodule Finanfluencer.Videos do
         set: [status: :queued, error: nil]
       )
 
-    ids |> Enum.sort() |> Enum.each(&Worker.enqueue/1)
+    Enum.each(ids, fn _ -> Worker.enqueue() end)
     Phoenix.PubSub.broadcast(@pubsub, "videos", {:video_changed, nil})
   end
 
@@ -163,7 +176,7 @@ defmodule Finanfluencer.Videos do
 
   defp enqueue(video) do
     broadcast(video)
-    Worker.enqueue(video.id)
+    Worker.enqueue()
   end
 
   defp broadcast(video) do

@@ -13,7 +13,11 @@ defmodule Finanfluencer.Videos.Worker do
 
   def start_link(_), do: GenServer.start_link(__MODULE__, nil, name: __MODULE__)
 
-  def enqueue(id), do: GenServer.cast(__MODULE__, {:process, id})
+  @doc "Processes one more video, the first in the queue by then."
+  def enqueue, do: GenServer.cast(__MODULE__, :process)
+
+  @doc "Tries again now instead of waiting for the pause to end."
+  def resume, do: GenServer.cast(__MODULE__, :resume)
 
   @impl true
   def init(_) do
@@ -22,9 +26,18 @@ defmodule Finanfluencer.Videos.Worker do
   end
 
   @impl true
-  def handle_cast({:process, _id}, :paused), do: {:noreply, :paused}
+  def handle_cast(:resume, :running), do: {:noreply, :running}
 
-  def handle_cast({:process, id}, :running) do
+  def handle_cast(:resume, :paused) do
+    enqueue_unfinished()
+    {:noreply, :running}
+  end
+
+  def handle_cast(:process, :paused), do: {:noreply, :paused}
+
+  def handle_cast(:process, :running) do
+    id = List.first(Videos.list_unfinished_ids())
+
     result =
       try do
         Videos.process(id)
@@ -50,5 +63,5 @@ defmodule Finanfluencer.Videos.Worker do
 
   def handle_info(_message, state), do: {:noreply, state}
 
-  defp enqueue_unfinished, do: Enum.each(Videos.list_unfinished_ids(), &enqueue/1)
+  defp enqueue_unfinished, do: Enum.each(Videos.list_unfinished_ids(), fn _ -> enqueue() end)
 end
