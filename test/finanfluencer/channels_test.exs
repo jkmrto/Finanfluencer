@@ -99,7 +99,7 @@ defmodule Finanfluencer.ChannelsTest do
     newest = add.("backfill001", ~U[2026-12-01 10:00:00Z])
     oldest = add.("backfill002", ~U[2026-12-01 10:00:00Z])
     upload = add.("upload00001", ~U[2026-12-02 10:00:00Z])
-    assert Videos.list_unfinished_ids() == [upload, newest, oldest]
+    assert Enum.map(Videos.list_unfinished(), & &1.id) == [upload, newest, oldest]
   end
 
   test "summarizing again goes last and keeps the old summary until it is replaced" do
@@ -116,7 +116,14 @@ defmodule Finanfluencer.ChannelsTest do
     {:ok, upload} = Videos.add_video("https://youtu.be/goldnew0000")
 
     assert Videos.redo([old.id, recent.id, limited.id, upload.id]) == 3
-    assert Videos.list_unfinished_ids() == [upload.id, recent.id, old.id, limited.id]
+
+    assert Enum.map(Videos.list_unfinished(), & &1.id) == [
+             upload.id,
+             recent.id,
+             old.id,
+             limited.id
+           ]
+
     assert Videos.count(Videos.list_videos()) == %{redo: 3, queued: 1}
     assert [{"Ana", %{"Bitcoin" => _}}] = Videos.outlook(Videos.list_videos())
 

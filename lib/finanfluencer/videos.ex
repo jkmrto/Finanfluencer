@@ -41,7 +41,7 @@ defmodule Finanfluencer.Videos do
   The last added go first, so new uploads do not wait behind a channel's old videos. Those
   to summarize again go last.
   """
-  def list_unfinished_ids do
+  def list_unfinished do
     Repo.all(
       from v in Video,
         where: v.status in [:queued, :processing] or v.redo,
@@ -50,8 +50,7 @@ defmodule Finanfluencer.Videos do
           desc: fragment("CASE WHEN ? THEN ? END", v.redo, v.published_on),
           desc: v.inserted_at,
           asc: v.id
-        ],
-        select: v.id
+        ]
     )
   end
 
@@ -93,12 +92,15 @@ defmodule Finanfluencer.Videos do
   def get_video!(id), do: Repo.get!(Video, id)
   def get_done_video!(id), do: Repo.get_by!(Video, id: id, status: :done)
 
-  @doc "Queues the video, or returns the existing one if it was already added."
-  def add_video(url) do
+  @doc """
+  Queues the video, or returns the existing one if it was already added. The title and the
+  channel, when known, identify it in the queue until it is processed.
+  """
+  def add_video(url, attrs \\ %{}) do
     with {:ok, youtube_id} <- YouTube.video_id(url) do
       case Repo.get_by(Video, youtube_id: youtube_id) do
         nil ->
-          video = Repo.insert!(%Video{youtube_id: youtube_id})
+          video = Repo.insert!(struct!(%Video{youtube_id: youtube_id}, attrs))
           enqueue(video)
           {:ok, video}
 

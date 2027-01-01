@@ -41,6 +41,7 @@ defmodule FinanfluencerWeb.Router do
       live "/", VideoLive.Index
       live "/videos/:id", VideoLive.Show
       live "/channels", ChannelLive.Index
+      live "/queue", QueueLive.Index
     end
   end
 

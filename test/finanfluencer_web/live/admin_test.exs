@@ -105,4 +105,26 @@ defmodule FinanfluencerWeb.AdminTest do
       assert Finanfluencer.Settings.get().session_limit == limit
     end
   end
+
+  test "the queue tab counts the pending videos of each influencer", %{conn: conn, video: video} do
+    Videos.process(video.id)
+    Videos.redo([video.id])
+
+    for id <- ~w(aaaaaaaaaaa bbbbbbbbbbb),
+        do: Videos.add_video("https://youtu.be/#{id}", %{channel: "Ana"})
+
+    {:ok, view, _} = live(conn, ~p"/admin/queue")
+    assert cells(view) == [["Ana", "2", "0", "2"], ["Test Channel", "0", "1", "1"]]
+
+    for v <- Videos.list_unfinished(), do: Videos.process(v.id)
+    _ = :sys.get_state(view.pid)
+    assert has_element?(view, "#queue-empty")
+  end
+
+  defp cells(view) do
+    for row <-
+          view |> render() |> LazyHTML.from_fragment() |> LazyHTML.query("#queue-table tbody tr") do
+      for cell <- LazyHTML.query(row, "th, td"), do: cell |> LazyHTML.text() |> String.trim()
+    end
+  end
 end

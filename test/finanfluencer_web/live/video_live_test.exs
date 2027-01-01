@@ -237,9 +237,12 @@ defmodule FinanfluencerWeb.VideoLiveTest do
   test "the worker processes videos left unfinished" do
     Videos.subscribe()
     {:ok, %{id: id}} = Videos.add_video(@url)
-    start_supervised!(Videos.Worker)
+    worker = start_supervised!(Videos.Worker)
     for _ <- 1..4, do: assert_receive({:video_changed, ^id})
     assert Videos.get_video(id).status == :done
+
+    Videos.Worker.enqueue()
+    assert :sys.get_state(worker) == :running
   end
 
   test "describes the dollar and liquidity in their own words and explains the columns" do

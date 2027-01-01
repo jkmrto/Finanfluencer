@@ -22,7 +22,7 @@ defmodule FinanfluencerWeb.VideoComponents do
     <p :if={@video.status == :queued} class="text-sm text-base-content/70">Waiting in the queue</p>
     <p :if={@video.status == :processing} class="flex items-center gap-2 text-sm">
       <span class="loading loading-spinner loading-xs"></span>
-      {if @video.title, do: "Writing the summary", else: "Getting the captions"}
+      {if @video.duration, do: "Writing the summary", else: "Getting the captions"}
     </p>
     <p :if={@video.status == :failed} class="text-sm break-words text-error">{@video.error}</p>
     """
@@ -360,18 +360,23 @@ defmodule FinanfluencerWeb.VideoComponents do
 
   def admin_tabs(assigns) do
     ~H"""
-    <nav class="mb-8 flex gap-6 border-b border-base-300" lang="es" aria-label="Administración">
+    <nav
+      class="mb-8 flex gap-4 overflow-x-auto border-b whitespace-nowrap sm:gap-6 border-base-300"
+      lang="es"
+      aria-label="Administración"
+    >
       <.link
         :for={
           {label, tab, path} <- [
             {"Vídeos", :videos, ~p"/admin"},
-            {"Canales", :channels, ~p"/admin/channels"}
+            {"Canales", :channels, ~p"/admin/channels"},
+            {"Cola de procesamiento", :queue, ~p"/admin/queue"}
           ]
         }
         navigate={path}
         aria-current={tab == @current && "page"}
         class={[
-          "-mb-px border-b-2 pb-2 font-semibold",
+          "border-b-2 pb-2 font-semibold",
           if(tab == @current,
             do: "border-primary",
             else: "border-transparent text-base-content/70 hover:text-base-content"

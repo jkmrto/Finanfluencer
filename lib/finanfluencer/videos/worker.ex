@@ -36,22 +36,9 @@ defmodule Finanfluencer.Videos.Worker do
   def handle_cast(:process, :paused), do: {:noreply, :paused}
 
   def handle_cast(:process, :running) do
-    id = List.first(Videos.list_unfinished_ids())
-
-    result =
-      try do
-        Videos.process(id)
-      rescue
-        error ->
-          Logger.error(Exception.format(:error, error, __STACKTRACE__))
-          Videos.fail(id, "Unexpected error. See the server log.")
-      end
-
-    if result == :paused do
-      Process.send_after(self(), :resume, @pause)
-      {:noreply, :paused}
-    else
-      {:noreply, :running}
+    case Videos.list_unfinished() do
+      [] -> {:noreply, :running}
+      [video | _] -> {:noreply, process(video.id)}
     end
   end
 
@@ -63,5 +50,23 @@ defmodule Finanfluencer.Videos.Worker do
 
   def handle_info(_message, state), do: {:noreply, state}
 
-  defp enqueue_unfinished, do: Enum.each(Videos.list_unfinished_ids(), fn _ -> enqueue() end)
+  defp process(id) do
+    result =
+      try do
+        Videos.process(id)
+      rescue
+        error ->
+          Logger.error(Exception.format(:error, error, __STACKTRACE__))
+          Videos.fail(id, "Unexpected error. See the server log.")
+      end
+
+    if result == :paused do
+      Process.send_after(self(), :resume, @pause)
+      :paused
+    else
+      :running
+    end
+  end
+
+  defp enqueue_unfinished, do: Enum.each(Videos.list_unfinished(), fn _ -> enqueue() end)
 end

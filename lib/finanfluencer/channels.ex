@@ -66,7 +66,7 @@ defmodule Finanfluencer.Channels do
       case youtube().history(channel.path, channel.months) do
         {:ok, %{name: name, videos: videos}} ->
           picked = pick_weekly(videos, Date.shift(Date.utc_today(), month: -channel.months))
-          Enum.each(picked, &add_video/1)
+          Enum.each(picked, &add_video(&1, name))
           save(id, name: name, status: :ready, added: length(picked))
 
         {:error, message} ->
@@ -105,11 +105,11 @@ defmodule Finanfluencer.Channels do
   def check do
     Videos.retry_missing_captions()
 
-    for %{status: :ready, path: path} <- list_channels(),
+    for %{status: :ready, path: path, name: name} <- list_channels(),
         {:ok, latest} <- [youtube().latest(path)],
         video <- latest |> newer_than_known() |> Enum.reverse(),
         not tutorial?(video.title),
-        do: add_video(video)
+        do: add_video(video, name)
   end
 
   def tutorial?(title), do: title =~ @tutorial
@@ -120,8 +120,9 @@ defmodule Finanfluencer.Channels do
     Enum.take_while(latest, &(&1.id not in known))
   end
 
-  defp add_video(video) do
-    {:ok, video} = Videos.add_video("https://youtu.be/#{video.id}")
+  defp add_video(video, channel) do
+    url = "https://youtu.be/#{video.id}"
+    {:ok, video} = Videos.add_video(url, %{title: video.title, channel: channel})
     video
   end
 
