@@ -14,7 +14,7 @@ config :finanfluencer, Finanfluencer.Repo,
 # you can enable the server option below.
 config :finanfluencer, FinanfluencerWeb.Endpoint,
   http: [ip: {127, 0, 0, 1}, port: 4002],
-  secret_key_base: "UrWk/OyX/59jYi/Nf5RF73nc9DBewDjuQAcweWYv2Q2ko2FfWyIHuUvD7Neij9ma",
+  secret_key_base: Base.encode64(:crypto.strong_rand_bytes(48)),
   server: false
 
 # Print only warnings and errors during test

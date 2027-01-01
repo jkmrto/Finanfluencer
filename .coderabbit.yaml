@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+reviews:
+  path_filters:
+    - "!assets/vendor/**"
+    - "!mix.lock"
+  path_instructions:
+    - path: "lib/**"
+      instructions: >-
+        The site is public and has a single admin. Video titles, channel names and
+        transcripts come from YouTube and are untrusted. Check that visitors cannot
+        reach admin actions or data, and that untrusted text never reaches a shell
+        command, a file path or unescaped HTML.
