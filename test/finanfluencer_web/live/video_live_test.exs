@@ -199,14 +199,16 @@ defmodule FinanfluencerWeb.VideoLiveTest do
     {:ok, video} = Videos.add_video(@url)
     {:ok, other} = Videos.add_video("https://youtu.be/nocaptions1")
     {:ok, view, _} = live(conn, ~p"/admin")
-    assert has_element?(view, "#queue", "Quedan 2 vídeos por procesar")
+    assert has_element?(view, "#queue-badge", "2")
 
     Videos.process(video.id)
-    assert has_element?(view, "#queue", "Queda 1 vídeo por procesar")
+    assert has_element?(view, "#queue-badge", "1")
 
     Videos.process(other.id)
-    assert has_element?(view, "#queue", "No queda ningún vídeo por procesar")
-    assert has_element?(view, "#queue", "1 vídeo ha fallado")
+    refute has_element?(view, "#queue-badge")
+
+    {:ok, view, _} = live(conn, ~p"/admin/queue")
+    assert has_element?(view, "#failed", "youtu.be/nocaptions1")
   end
 
   test "filters by topic", %{conn: conn} do

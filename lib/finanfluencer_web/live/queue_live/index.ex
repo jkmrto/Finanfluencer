@@ -11,6 +11,12 @@ defmodule FinanfluencerWeb.QueueLive.Index do
   end
 
   @impl true
+  def handle_event("retry_failed", _params, socket) do
+    Videos.retry_failed()
+    {:noreply, load_queue(socket)}
+  end
+
+  @impl true
   def handle_info({:video_changed, _id}, socket), do: {:noreply, load_queue(socket)}
 
   defp load_queue(socket) do
@@ -31,7 +37,8 @@ defmodule FinanfluencerWeb.QueueLive.Index do
       redo: rows |> Enum.map(& &1.redo) |> Enum.sum(),
       total: length(videos),
       current: List.first(videos),
-      paused?: Videos.paused?()
+      queue: Videos.queue_state(),
+      failed: Videos.list_failed()
     )
   end
 
@@ -39,7 +46,7 @@ defmodule FinanfluencerWeb.QueueLive.Index do
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash} admin?={@admin?}>
-      <.admin_tabs current={:queue} />
+      <.admin_tabs current={:queue} queue={@queue} />
 
       <div>
         <h1 class="text-xl font-bold">Cola de procesamiento</h1>
@@ -49,10 +56,14 @@ defmodule FinanfluencerWeb.QueueLive.Index do
         </p>
 
         <div :if={@total > 0}>
-          <p :if={@paused?} id="queue-paused" class="mt-2 text-sm">
+          <p :if={elem(@queue, 0) == :paused} id="queue-paused" class="mt-2 text-sm">
             En pausa por un límite de uso. Se reintenta solo cada media hora.
           </p>
-          <p :if={not @paused?} id="queue-current" class="mt-2 flex items-start gap-2 text-sm">
+          <p
+            :if={elem(@queue, 0) == :busy}
+            id="queue-current"
+            class="mt-2 flex items-start gap-2 text-sm"
+          >
             <span class="loading loading-spinner loading-xs mt-0.5 shrink-0"></span>
             <span class="min-w-0 break-words">
               Procesando: {@current.title || "vídeo sin título todavía"}
@@ -93,6 +104,32 @@ defmodule FinanfluencerWeb.QueueLive.Index do
             Los nuevos van primero. Los que se rehacen mantienen su resumen hasta tener el nuevo.
           </p>
         </div>
+
+        <section :if={@failed != []} id="failed" class="mt-10 max-w-3xl">
+          <div class="flex items-center justify-between gap-4">
+            <h2 class="font-semibold text-error">
+              {if length(@failed) == 1,
+                do: "1 vídeo ha fallado",
+                else: "#{length(@failed)} vídeos han fallado"}
+            </h2>
+            <button
+              id="retry-failed"
+              phx-click="retry_failed"
+              data-confirm="Se resumirán de nuevo con tu plan de Claude, que puede llegar a su límite. ¿Continuar?"
+              class="btn btn-sm"
+            >
+              Reintentar
+            </button>
+          </div>
+          <ul class="mt-2 divide-y divide-base-300 text-sm">
+            <li :for={video <- @failed} class="py-2">
+              <.link navigate={~p"/admin/videos/#{video}"} class="font-medium hover:underline">
+                {video.title || "youtu.be/#{video.youtube_id}"}
+              </.link>
+              <p class="break-words text-base-content/70">{video.error}</p>
+            </li>
+          </ul>
+        </section>
       </div>
     </Layouts.app>
     """

@@ -17,7 +17,7 @@ defmodule FinanfluencerWeb.ChannelLiveTest do
 
     Channels.import_videos(channel.id)
     assert has_element?(view, "#channel-#{channel.id}", "New Channel")
-    assert has_element?(view, "#queue", "por procesar")
+    assert has_element?(view, "#queue-badge[data-state=busy]")
 
     view |> element("#channel-#{channel.id} button", "Dejar de seguir") |> render_click()
     refute has_element?(view, "#channel-#{channel.id}")

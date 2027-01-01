@@ -61,8 +61,19 @@ defmodule Finanfluencer.Videos do
         from v in Video, where: (v.status == :queued or v.redo) and not is_nil(v.error)
       )
 
-  @doc "How many videos there are in each status, with those to summarize again as `:redo`."
-  def count(videos), do: Enum.frequencies_by(videos, &if(&1.redo, do: :redo, else: &1.status))
+  def list_failed,
+    do: Repo.all(from v in Video, where: v.status == :failed, order_by: [desc: v.id])
+
+  @doc "What the queue is doing and how many videos are left in it."
+  def queue_state do
+    pending = length(list_unfinished())
+
+    cond do
+      pending == 0 -> {:empty, 0}
+      paused?() -> {:paused, pending}
+      true -> {:busy, pending}
+    end
+  end
 
   @doc "Saves the settings. A paused queue checks the new limit straight away."
   def update_settings(attrs) do

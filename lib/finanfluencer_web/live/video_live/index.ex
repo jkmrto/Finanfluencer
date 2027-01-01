@@ -38,11 +38,6 @@ defmodule FinanfluencerWeb.VideoLive.Index do
     end
   end
 
-  def handle_event("retry_failed", _params, %{assigns: %{admin?: true}} = socket) do
-    Videos.retry_failed()
-    {:noreply, load_videos(socket)}
-  end
-
   def handle_event("save_settings", %{"settings" => attrs}, %{assigns: %{admin?: true}} = socket) do
     case Videos.update_settings(attrs) do
       {:ok, settings} ->
@@ -87,8 +82,7 @@ defmodule FinanfluencerWeb.VideoLive.Index do
       socket,
       [
         entries: entries,
-        counts: Videos.count(videos),
-        paused?: Videos.paused?()
+        queue: Videos.queue_state()
       ] ++
         outlook(videos, socket.assigns.picked)
     )
@@ -251,7 +245,7 @@ defmodule FinanfluencerWeb.VideoLive.Index do
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash} admin?={@admin?}>
-      <.admin_tabs :if={@admin?} current={:videos} />
+      <.admin_tabs :if={@admin?} current={:videos} queue={@queue} />
 
       <.form :if={@admin?} for={@form} id="add-video" phx-submit="add">
         <label for="url" class="mb-2 block font-semibold">Resumir un vídeo de YouTube</label>
@@ -273,7 +267,7 @@ defmodule FinanfluencerWeb.VideoLive.Index do
         <p :if={@error} id="url-error" class="mt-2 text-sm text-error">{@error}</p>
       </.form>
 
-      <.queue :if={@admin?} counts={@counts} paused?={@paused?} usage={@usage} settings={@settings} />
+      <.claude_usage :if={@admin?} usage={@usage} settings={@settings} />
 
       <section :if={@outlook != []} class="contents" aria-labelledby="outlook-heading">
         <h2 id="outlook-heading" class={["text-xl font-bold", @admin? && "mt-10"]}>

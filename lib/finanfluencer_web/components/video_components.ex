@@ -335,44 +335,11 @@ defmodule FinanfluencerWeb.VideoComponents do
   defp stance_icon(:bearish), do: "hero-arrow-trending-down-mini"
   defp stance_icon(:neutral), do: "hero-minus-mini"
 
-  attr :counts, :map, required: true
-  attr :paused?, :boolean, required: true
   attr :usage, Phoenix.LiveView.AsyncResult, required: true
   attr :settings, Phoenix.HTML.Form, required: true
 
-  def queue(assigns) do
-    counts = assigns.counts
-    pending = for status <- [:queued, :processing, :redo], do: Map.get(counts, status, 0)
-    assigns = assign(assigns, pending: Enum.sum(pending), failed: Map.get(counts, :failed, 0))
-
+  def claude_usage(assigns) do
     ~H"""
-    <div id="queue" role="status" class="mt-4 text-sm">
-      <p :if={@pending > 0} class="flex items-center gap-2 font-semibold">
-        <span :if={not @paused?} class="loading loading-spinner loading-xs"></span>
-        {if @pending == 1,
-          do: "Queda 1 vídeo por procesar",
-          else: "Quedan #{@pending} vídeos por procesar"}
-      </p>
-      <p :if={@paused?} id="paused" class="mt-1 text-base-content/70">
-        En pausa por un límite de uso. Se reintenta solo cada media hora.
-      </p>
-      <p :if={@pending == 0 and @counts != %{}} class="text-base-content/70">
-        No queda ningún vídeo por procesar
-      </p>
-      <p :if={@failed > 0} class="mt-1 text-error">
-        {if @failed == 1, do: "1 vídeo ha fallado", else: "#{@failed} vídeos han fallado"}
-      </p>
-      <button
-        :if={@failed > 0}
-        id="retry-failed"
-        phx-click="retry_failed"
-        data-confirm="Se resumirán de nuevo con tu plan de Claude, que puede llegar a su límite. ¿Continuar?"
-        class="btn btn-sm mt-2"
-      >
-        {if @failed == 1, do: "Reintentarlo", else: "Reintentar los #{@failed}"}
-      </button>
-    </div>
-
     <section id="claude-usage" class="mt-6 max-w-xl text-sm">
       <h2 class="font-semibold">Uso de tu plan de Claude</h2>
       <.async_result :let={usage} assign={@usage}>
@@ -445,7 +412,25 @@ defmodule FinanfluencerWeb.VideoComponents do
     end
   end
 
+  defp queue_badge(%{queue: {state, pending}} = assigns) do
+    assigns = assign(assigns, state: state, pending: pending)
+
+    ~H"""
+    <span
+      id="queue-badge"
+      data-state={@state}
+      title={if @state == :paused, do: "En pausa", else: "Procesando"}
+      class="ml-1 inline-flex items-center gap-1 rounded-full bg-base-200 px-2 py-0.5 align-middle text-xs text-base-content tabular-nums"
+    >
+      <span :if={@state == :busy} class="loading loading-spinner size-3"></span>
+      <.icon :if={@state == :paused} name="hero-pause-mini" class="size-3" />
+      {@pending} <span class="sr-only">pendientes</span>
+    </span>
+    """
+  end
+
   attr :current, :atom, required: true
+  attr :queue, :any, required: true, doc: "from `Finanfluencer.Videos.queue_state/0`"
 
   def admin_tabs(assigns) do
     ~H"""
@@ -458,7 +443,7 @@ defmodule FinanfluencerWeb.VideoComponents do
           {label, tab, path} <- [
             {"Vídeos", :videos, ~p"/admin"},
             {"Canales", :channels, ~p"/admin/channels"},
-            {"Cola de procesamiento", :queue, ~p"/admin/queue"}
+            {"Cola", :queue, ~p"/admin/queue"}
           ]
         }
         navigate={path}
@@ -471,7 +456,8 @@ defmodule FinanfluencerWeb.VideoComponents do
           )
         ]}
       >
-        {label}
+        {label}<span :if={tab == :queue} class="max-sm:hidden">{" de procesamiento"}</span>
+        <.queue_badge :if={tab == :queue and elem(@queue, 1) > 0} queue={@queue} />
       </.link>
     </nav>
     """

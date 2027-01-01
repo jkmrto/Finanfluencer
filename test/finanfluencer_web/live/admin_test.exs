@@ -14,7 +14,7 @@ defmodule FinanfluencerWeb.AdminTest do
     Videos.process(video.id)
     {:ok, view, _} = live(conn, ~p"/")
     assert has_element?(view, "#outlook")
-    for id <- ~w(#add-video #queue #videos), do: refute(has_element?(view, id))
+    for id <- ~w(#add-video #claude-usage #videos), do: refute(has_element?(view, id))
     assert has_element?(view, "#admin-link")
   end
 
@@ -89,6 +89,7 @@ defmodule FinanfluencerWeb.AdminTest do
     {:ok, view, _} = live(conn, ~p"/admin")
     assert render_async(view) =~ "24 %"
 
+    {:ok, view, _} = live(conn, ~p"/admin/queue")
     view |> element("#retry-failed") |> render_click()
     refute has_element?(view, "#retry-failed")
     assert %{status: :queued, error: nil} = Videos.get_video(video.id)

@@ -124,7 +124,7 @@ defmodule Finanfluencer.ChannelsTest do
              limited.id
            ]
 
-    assert Videos.count(Videos.list_videos()) == %{redo: 3, queued: 1}
+    assert Videos.queue_state() == {:busy, 4}
     assert [{"Ana", %{"Bitcoin" => _}}] = Videos.outlook(Videos.list_videos())
 
     assert %{status: :done, redo: false, topics: [%{name: "Gold"}]} = Videos.process(recent.id)
