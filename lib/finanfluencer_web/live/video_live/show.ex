@@ -26,7 +26,10 @@ defmodule FinanfluencerWeb.VideoLive.Show do
   def handle_info({:video_changed, id}, %{assigns: %{video: %{id: id}}} = socket) do
     case Videos.get_video(id) do
       nil -> {:noreply, push_navigate(socket, to: socket.assigns.home)}
-      video -> {:noreply, assign_video(socket, video)}
+      %{status: :done} = video -> {:noreply, assign_video(socket, video)}
+      video when socket.assigns.admin? -> {:noreply, assign_video(socket, video)}
+      # Visitors keep the summary they are reading while the video is done again.
+      _ -> {:noreply, socket}
     end
   end
 
