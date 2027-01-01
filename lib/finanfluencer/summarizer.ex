@@ -24,6 +24,11 @@ defmodule Finanfluencer.Summarizer do
   in passing. The list can be empty. Emerging markets includes views on individual emerging
   countries, such as China, India or Brazil; name them in `view` and `headline`.
 
+  Dollar is the strength of the US dollar against other currencies, as in the dollar index or
+  its rate against the euro: bullish means a stronger dollar, so EUR/USD falling, and bearish a
+  weaker one. Leave out views that are only about inflation eroding what a dollar buys, and do
+  not infer a dollar view from what they say about gold, Bitcoin or interest rates.
+
   Each entry is what one person, the channel host or a guest, expects. Hosts often present the
   forecasts of banks, fund managers, analysts or reports. Those are not the host's view unless
   they say they agree or draw their own expectation from them. If the host only passes them on,

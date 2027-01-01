@@ -10,7 +10,7 @@ defmodule Finanfluencer.Channels do
 
   @url ~r"^(?:(?:https?://)?(?:(?:www|m)\.)?youtube\.com/)?(@[\w.·-]+|channel/UC[\w-]{22}|(?:c|user)/[\w.-]+)(?:[/?#]\S*)?$"u
 
-  @asset ~r"\boro\b|\bgold\b|bitcoin|\bbtc\b|s&p|\bsp ?500|emergentes|emerging markets|\bchina\b"iu
+  @asset ~r"\boro\b|\bgold\b|bitcoin|\bbtc\b|s&p|\bsp ?500|emergentes|emerging markets|\bchina\b|\bd[oó]lar\b|\bdollar\b"iu
   @market ~r"\bbolsas?\b|wall street|mercados?\b|stock market|\bmarkets?\b|\brally|correcci[oó]n|nasdaq|crash|desplome|ca[ií]das?\b|m[aá]ximos|bajista|alcista|volatilidad|recesi[oó]n|recession|rebote"iu
   # Starting with "how to", or anything sold as a course or a guide. "How I will invest in
   # 2027" is an opinion, and so is a yearly "investment guide".

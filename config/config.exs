@@ -8,7 +8,7 @@
 import Config
 
 # Topics to track in every video
-config :finanfluencer, topics: ["Gold", "S&P 500", "Bitcoin", "Emerging markets"]
+config :finanfluencer, topics: ["Gold", "S&P 500", "Bitcoin", "Emerging markets", "Dollar"]
 
 config :finanfluencer,
   ecto_repos: [Finanfluencer.Repo],

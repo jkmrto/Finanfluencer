@@ -39,12 +39,14 @@ defmodule FinanfluencerWeb.VideoComponents do
         label={if @lang == "es", do: "Corto", else: "Short"}
         value={@topic.short_term}
         lang={@lang}
+        topic={@topic.name}
       />
       <.stance
         :if={@topic.long_term}
         label={if @lang == "es", do: "Largo", else: "Long"}
         value={@topic.long_term}
         lang={@lang}
+        topic={@topic.name}
       />
     </span>
     """
@@ -60,17 +62,23 @@ defmodule FinanfluencerWeb.VideoComponents do
       @value == :not_stated && "font-normal text-base-content/70"
     ]}>
       {@label}: <.icon :if={@value != :not_stated} name={stance_icon(@value)} class="size-3" />
-      {stance_text(@value, @lang)}
+      {stance_text(@value, @lang, @topic)}
     </span>
     """
   end
 
-  def stance_text(:not_stated, "en"), do: "not stated"
-  def stance_text(value, "en"), do: value
-  def stance_text(:bullish, "es"), do: "alcista"
-  def stance_text(:bearish, "es"), do: "bajista"
-  def stance_text(:neutral, "es"), do: "neutral"
-  def stance_text(:not_stated, "es"), do: "sin indicar"
+  @doc "The dollar is strong or weak, everything else is bullish or bearish."
+  def stance_text(value, lang, topic)
+  def stance_text(:bullish, "en", "Dollar"), do: "stronger"
+  def stance_text(:bearish, "en", "Dollar"), do: "weaker"
+  def stance_text(:bullish, "es", "Dollar"), do: "fuerte"
+  def stance_text(:bearish, "es", "Dollar"), do: "débil"
+  def stance_text(:not_stated, "en", _), do: "not stated"
+  def stance_text(value, "en", _), do: value
+  def stance_text(:bullish, "es", _), do: "alcista"
+  def stance_text(:bearish, "es", _), do: "bajista"
+  def stance_text(:neutral, "es", _), do: "neutral"
+  def stance_text(:not_stated, "es", _), do: "sin indicar"
 
   attr :outlook, :list, required: true
   attr :topics, :list, required: true
@@ -84,7 +92,7 @@ defmodule FinanfluencerWeb.VideoComponents do
       id="outlook-box"
       class="mt-4 rounded-lg border border-base-300 max-lg:max-h-[75dvh] max-lg:snap-x max-lg:scroll-pl-24 max-lg:overflow-auto"
     >
-      <table id="outlook" class="w-full min-w-[46rem] table-fixed text-left text-sm">
+      <table id="outlook" class="w-full min-w-[56rem] table-fixed text-left text-sm">
         <thead class="[&_th]:sticky [&_th]:top-0 [&_th]:z-20 [&_th]:bg-base-200 lg:[&_th]:top-[101px]">
           <tr>
             <th
@@ -95,6 +103,7 @@ defmodule FinanfluencerWeb.VideoComponents do
             </th>
             <th :for={topic <- @topics} scope="col" class="px-3 py-2 font-semibold">
               {spanish_topic(topic)}
+              <.hint :if={topic_hint(topic)} id={"hint-#{topic}"} text={topic_hint(topic)} />
             </th>
           </tr>
         </thead>
@@ -139,6 +148,31 @@ defmodule FinanfluencerWeb.VideoComponents do
         </tbody>
       </table>
     </div>
+    """
+  end
+
+  attr :id, :string, required: true
+  attr :text, :string, required: true
+
+  defp hint(assigns) do
+    ~H"""
+    <span class="group/hint">
+      <button
+        type="button"
+        aria-label="Qué significa"
+        aria-describedby={@id}
+        class="cursor-help rounded-full p-1 align-middle text-base-content/70 hover:text-base-content"
+      >
+        <.icon name="hero-information-circle-mini" class="block size-4" />
+      </button>
+      <span
+        id={@id}
+        role="tooltip"
+        class="invisible absolute top-full right-2 w-64 rounded-lg border border-base-300 bg-base-100 p-3 text-sm font-normal opacity-0 shadow-lg transition-opacity group-focus-within/hint:visible group-focus-within/hint:opacity-100 group-hover/hint:visible group-hover/hint:opacity-100"
+      >
+        {@text}
+      </span>
+    </span>
     """
   end
 
@@ -188,7 +222,15 @@ defmodule FinanfluencerWeb.VideoComponents do
 
   def spanish_topic("Gold"), do: "Oro"
   def spanish_topic("Emerging markets"), do: "Mercados emergentes"
+  def spanish_topic("Dollar"), do: "Dólar"
   def spanish_topic(topic), do: topic
+
+  defp topic_hint("Dollar") do
+    "Si espera que el dólar se haga más fuerte o más débil frente a otras monedas, como el euro. " <>
+      "Un dólar fuerte suele ser malo para el oro y el bitcoin."
+  end
+
+  defp topic_hint(_topic), do: nil
 
   defp stance_icon(:bullish), do: "hero-arrow-trending-up-mini"
   defp stance_icon(:bearish), do: "hero-arrow-trending-down-mini"

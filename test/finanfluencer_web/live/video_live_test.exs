@@ -171,7 +171,15 @@ defmodule FinanfluencerWeb.VideoLiveTest do
 
   test "fades opinions older than 4 weeks on the chosen date" do
     render = fn published_on ->
-      topic = %{short_term: :bullish, long_term: :neutral, headline: "x", view: "x", guest: nil}
+      topic = %{
+        name: "Gold",
+        short_term: :bullish,
+        long_term: :neutral,
+        headline: "x",
+        view: "x",
+        guest: nil
+      }
+
       video = %Videos.Video{id: 1, published_on: published_on}
 
       render_component(&FinanfluencerWeb.VideoComponents.outlook_table/1,
@@ -232,5 +240,35 @@ defmodule FinanfluencerWeb.VideoLiveTest do
     start_supervised!(Videos.Worker)
     for _ <- 1..4, do: assert_receive({:video_changed, ^id})
     assert Videos.get_video(id).status == :done
+  end
+
+  test "says whether the dollar will be strong and explains the column" do
+    topic = %{
+      name: "Dollar",
+      short_term: :bullish,
+      long_term: :bearish,
+      headline: "x",
+      guest: nil
+    }
+
+    video = %Videos.Video{id: 1, published_on: ~D[2026-12-28]}
+
+    html =
+      render_component(&FinanfluencerWeb.VideoComponents.outlook_table/1,
+        outlook: [{"Ana", %{"Dollar" => {video, topic}}}],
+        topics: ["Gold", "Dollar"],
+        date: ~D[2026-12-29]
+      )
+
+    assert html =~ "Dólar"
+    assert html =~ "fuerte"
+    assert html =~ "débil"
+    refute html =~ "alcista"
+
+    assert [_] =
+             html
+             |> LazyHTML.from_fragment()
+             |> LazyHTML.query("[role=tooltip]")
+             |> Enum.to_list()
   end
 end

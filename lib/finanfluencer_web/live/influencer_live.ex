@@ -180,7 +180,7 @@ defmodule FinanfluencerWeb.InfluencerLive do
                     class="absolute text-base-content/70"
                     style={"top: #{top(lane, stance) - 8}px"}
                   >
-                    {stance_text(stance, "es")}
+                    {stance_text(stance, "es", @topic)}
                   </span>
                 </div>
               </div>
@@ -202,7 +202,7 @@ defmodule FinanfluencerWeb.InfluencerLive do
                     <%= for {entry, x} <- @positions, stance = Map.fetch!(entry.topic, horizon), stance != :not_stated do %>
                       <.link
                         navigate={~p"/videos/#{entry.video}"}
-                        aria-label={"#{label}, #{spanish_date(entry.video.published_on)}: #{stance_text(stance, "es")}. #{entry.topic.headline}"}
+                        aria-label={"#{label}, #{spanish_date(entry.video.published_on)}: #{stance_text(stance, "es", @topic)}. #{entry.topic.headline}"}
                         class="peer absolute z-10 flex size-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full hover:bg-base-content/10"
                         style={"left: #{x}%; top: #{top(lane, stance)}px"}
                         data-stance={stance}
@@ -213,7 +213,8 @@ defmodule FinanfluencerWeb.InfluencerLive do
                         <span class="font-semibold">
                           {spanish_date(entry.video.published_on)} · {label}: {stance_text(
                             stance,
-                            "es"
+                            "es",
+                            @topic
                           )}
                         </span>
                         <span class="block">{entry.topic.headline}</span>
@@ -251,8 +252,9 @@ defmodule FinanfluencerWeb.InfluencerLive do
                   >
                     Cambio a {if horizon == :short_term, do: "corto", else: "largo"} plazo: de {stance_text(
                       from,
-                      "es"
-                    )} a {stance_text(to, "es")}
+                      "es",
+                      @topic
+                    )} a {stance_text(to, "es", @topic)}
                   </span>
                 </span>
               </.link>
