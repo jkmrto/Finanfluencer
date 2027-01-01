@@ -148,6 +148,15 @@ defmodule Finanfluencer.ChannelsTest do
     assert Videos.process(video.id).status == :done
   end
 
+  test "the usage is read again once the 5-hour window renews" do
+    {:ok, usage} = Finanfluencer.FakeSummarizer.usage()
+    on_exit(fn -> ClaudeUsage.put(usage) end)
+
+    renewed = DateTime.add(DateTime.utc_now(), -1, :minute)
+    ClaudeUsage.put(%{usage | session: %{percent: 93, resets_at: renewed}})
+    assert ClaudeUsage.check_room() == :ok
+  end
+
   defp youtube_ids,
     do: Videos.list_videos() |> Enum.sort_by(& &1.id) |> Enum.map(& &1.youtube_id)
 

@@ -16,6 +16,13 @@ defmodule FinanfluencerWeb.QueueLive.Index do
     {:noreply, load_queue(socket)}
   end
 
+  def handle_event("resume", _params, socket) do
+    Videos.resume()
+
+    message = "Reintentando ahora. Si el límite sigue superado, la cola volverá a la pausa."
+    {:noreply, put_flash(socket, :info, message)}
+  end
+
   @impl true
   def handle_info({:video_changed, _id}, socket), do: {:noreply, load_queue(socket)}
 
@@ -37,6 +44,7 @@ defmodule FinanfluencerWeb.QueueLive.Index do
       redo: rows |> Enum.map(& &1.redo) |> Enum.sum(),
       total: length(videos),
       current: List.first(videos),
+      pause_reason: Enum.find_value(videos, & &1.error),
       queue: Videos.queue_state(),
       failed: Videos.list_failed()
     )
@@ -56,9 +64,30 @@ defmodule FinanfluencerWeb.QueueLive.Index do
         </p>
 
         <div :if={@total > 0}>
-          <p :if={elem(@queue, 0) == :paused} id="queue-paused" class="mt-2 text-sm">
-            En pausa por un límite de uso. Se reintenta solo cada media hora.
-          </p>
+          <div
+            :if={elem(@queue, 0) == :paused}
+            id="queue-paused"
+            class="mt-3 flex max-w-3xl flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-lg border border-base-300 bg-base-200 p-3 text-sm"
+          >
+            <div class="min-w-0 break-words">
+              <p class="font-semibold">En pausa</p>
+              <p>{@pause_reason}</p>
+              <p class="mt-1 text-base-content/70">
+                Se reintenta solo cada media hora. El límite se cambia en <.link
+                  navigate={~p"/admin"}
+                  class="link"
+                >Vídeos</.link>.
+              </p>
+            </div>
+            <button
+              id="resume-queue"
+              phx-click="resume"
+              phx-disable-with="Reanudando..."
+              class="btn btn-sm btn-primary"
+            >
+              <.icon name="hero-play-mini" class="size-4" /> Reanudar ahora
+            </button>
+          </div>
           <p
             :if={elem(@queue, 0) == :busy}
             id="queue-current"

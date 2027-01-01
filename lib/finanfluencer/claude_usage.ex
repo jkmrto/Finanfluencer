@@ -58,7 +58,14 @@ defmodule Finanfluencer.ClaudeUsage do
   def handle_cast({:put, usage}, _state), do: {:noreply, {DateTime.utc_now(), {:ok, usage}}}
 
   defp fresh?(nil), do: false
-  defp fresh?({at, _}), do: DateTime.diff(DateTime.utc_now(), at, :minute) < @max_age_minutes
+
+  defp fresh?({at, usage}) do
+    now = DateTime.utc_now()
+    DateTime.diff(now, at, :minute) < @max_age_minutes and not renewed?(usage, now)
+  end
+
+  defp renewed?({:ok, %{session: %{resets_at: at}}}, now), do: DateTime.after?(now, at)
+  defp renewed?(_error, _now), do: false
 
   defp summarizer,
     do: Application.get_env(:finanfluencer, :summarizer, Finanfluencer.Summarizer)

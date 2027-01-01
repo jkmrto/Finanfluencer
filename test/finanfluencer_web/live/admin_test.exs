@@ -1,7 +1,7 @@
 defmodule FinanfluencerWeb.AdminTest do
   use FinanfluencerWeb.ConnCase
   import Phoenix.LiveViewTest
-  alias Finanfluencer.Videos
+  alias Finanfluencer.{ClaudeUsage, Videos}
 
   @moduletag :capture_log
 
@@ -131,6 +131,32 @@ defmodule FinanfluencerWeb.AdminTest do
     for v <- Videos.list_unfinished(), do: Videos.process(v.id)
     _ = :sys.get_state(view.pid)
     assert has_element?(view, "#queue-empty")
+  end
+
+  test "a paused queue says why and can be resumed", %{conn: conn, video: video} do
+    {:ok, usage} = Finanfluencer.FakeSummarizer.usage()
+    on_exit(fn -> ClaudeUsage.put(usage) end)
+    ClaudeUsage.put(put_in(usage.session.percent, 93))
+    worker = start_supervised!(Videos.Worker)
+    _ = :sys.get_state(worker)
+
+    {:ok, view, _} = live(conn, ~p"/admin/queue")
+    assert has_element?(view, "#queue-paused", "93 %")
+
+    resume = fn ->
+      view |> element("#resume-queue") |> render_click()
+      # The first call waits for the retry to be queued, and the second for the video.
+      for _ <- 1..2, do: :sys.get_state(worker)
+      _ = :sys.get_state(view.pid)
+    end
+
+    resume.()
+    assert has_element?(view, "#queue-paused", "93 %")
+
+    ClaudeUsage.put(usage)
+    resume.()
+    assert has_element?(view, "#queue-empty")
+    assert Videos.get_video(video.id).status == :done
   end
 
   defp cells(view) do
