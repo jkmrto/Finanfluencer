@@ -37,19 +37,33 @@ defmodule Finanfluencer.Videos do
     |> Enum.sort_by(fn {channel, _} -> String.downcase(channel) end)
   end
 
-  @doc "The last added go first, so new uploads do not wait behind a channel's old videos."
+  @doc """
+  The last added go first, so new uploads do not wait behind a channel's old videos. Those
+  to summarize again go last.
+  """
   def list_unfinished_ids do
     Repo.all(
       from v in Video,
-        where: v.status in [:queued, :processing],
-        order_by: [desc: v.inserted_at, asc: v.id],
+        where: v.status in [:queued, :processing] or v.redo,
+        order_by: [
+          asc: v.redo,
+          desc: fragment("CASE WHEN ? THEN ? END", v.redo, v.published_on),
+          desc: v.inserted_at,
+          asc: v.id
+        ],
         select: v.id
     )
   end
 
   @doc "Whether the queue is waiting for a Claude or YouTube limit to pass."
   def paused?,
-    do: Repo.exists?(from v in Video, where: v.status == :queued and not is_nil(v.error))
+    do:
+      Repo.exists?(
+        from v in Video, where: (v.status == :queued or v.redo) and not is_nil(v.error)
+      )
+
+  @doc "How many videos there are in each status, with those to summarize again as `:redo`."
+  def count(videos), do: Enum.frequencies_by(videos, &if(&1.redo, do: :redo, else: &1.status))
 
   @doc "Saves the settings. A paused queue checks the new limit straight away."
   def update_settings(attrs) do
@@ -110,6 +124,18 @@ defmodule Finanfluencer.Videos do
     Phoenix.PubSub.broadcast(@pubsub, "videos", {:video_changed, nil})
   end
 
+  @doc "Summarizes finished videos again, such as after adding a topic."
+  def redo(ids) do
+    {count, _} =
+      Repo.update_all(from(v in Video, where: v.id in ^ids and v.status == :done),
+        set: [redo: true]
+      )
+
+    for _ <- 1..count//1, do: Worker.enqueue()
+    Phoenix.PubSub.broadcast(@pubsub, "videos", {:video_changed, nil})
+    count
+  end
+
   def delete_video(%Video{} = video) do
     Repo.delete!(video, allow_stale: true)
     broadcast(video)
@@ -122,19 +148,25 @@ defmodule Finanfluencer.Videos do
   def process(id) do
     video = Repo.get(Video, id)
 
-    if video && video.status in [:queued, :processing] do
-      video = update!(video, %{status: :processing, error: nil})
+    if video && (video.redo or video.status in [:queued, :processing]) do
+      waiting = if video.redo, do: :done, else: :queued
+      video = update!(video, %{status: if(video.redo, do: :done, else: :processing), error: nil})
 
       case run(video) do
         {:ok, video} ->
           video
 
         {:error, message} ->
-          if message =~ @temporary do
-            update!(video, %{status: :queued, error: message})
-            :paused
-          else
-            update!(video, %{status: :failed, error: message})
+          cond do
+            message =~ @temporary ->
+              update!(video, %{status: waiting, error: message})
+              :paused
+
+            video.redo ->
+              update!(video, %{redo: false, error: message})
+
+            true ->
+              update!(video, %{status: :failed, error: message})
           end
       end
     end
@@ -144,7 +176,8 @@ defmodule Finanfluencer.Videos do
   end
 
   def fail(id, message) do
-    if video = Repo.get(Video, id), do: update!(video, %{status: :failed, error: message})
+    if video = Repo.get(Video, id),
+      do: update!(video, %{status: :failed, redo: false, error: message})
   end
 
   defp run(video) do
@@ -152,7 +185,7 @@ defmodule Finanfluencer.Videos do
          {:ok, info} <- fetch(video),
          video = update!(video, info),
          {:ok, result} <- summarizer().summarize(info, topics()) do
-      {:ok, update!(video, Map.put(result, :status, :done))}
+      {:ok, update!(video, Map.merge(result, %{status: :done, redo: false}))}
     end
   end
 

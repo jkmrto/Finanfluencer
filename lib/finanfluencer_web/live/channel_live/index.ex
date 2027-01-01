@@ -76,7 +76,7 @@ defmodule FinanfluencerWeb.ChannelLive.Index do
     assign(socket,
       channels: Channels.list_channels(),
       done: for(v <- videos, v.status == :done, do: v.channel) |> Enum.frequencies(),
-      counts: Enum.frequencies_by(videos, & &1.status),
+      counts: Videos.count(videos),
       paused?: Videos.paused?()
     )
   end

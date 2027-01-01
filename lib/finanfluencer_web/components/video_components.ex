@@ -243,8 +243,8 @@ defmodule FinanfluencerWeb.VideoComponents do
 
   def queue(assigns) do
     counts = assigns.counts
-    pending = Map.get(counts, :queued, 0) + Map.get(counts, :processing, 0)
-    assigns = assign(assigns, pending: pending, failed: Map.get(counts, :failed, 0))
+    pending = for status <- [:queued, :processing, :redo], do: Map.get(counts, status, 0)
+    assigns = assign(assigns, pending: Enum.sum(pending), failed: Map.get(counts, :failed, 0))
 
     ~H"""
     <div id="queue" lang="es" role="status" class="mt-4 text-sm">

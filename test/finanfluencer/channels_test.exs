@@ -102,6 +102,31 @@ defmodule Finanfluencer.ChannelsTest do
     assert Videos.list_unfinished_ids() == [upload, newest, oldest]
   end
 
+  test "summarizing again goes last and keeps the old summary until it is replaced" do
+    topic = %{name: "Bitcoin", short_term: :neutral, long_term: :neutral, view: "x", seconds: 1}
+
+    add = fn id, attrs ->
+      attrs = Map.merge(%{status: :done, channel: "Ana", topics: [topic]}, attrs)
+      %Videos.Video{youtube_id: id} |> Videos.Video.changeset(attrs) |> Repo.insert!()
+    end
+
+    old = add.("old00000001", %{published_on: ~D[2026-01-01]})
+    recent = add.("recent00001", %{published_on: ~D[2026-12-01]})
+    limited = add.("ratelimited", %{published_on: ~D[2025-01-01]})
+    {:ok, upload} = Videos.add_video("https://youtu.be/goldnew0000")
+
+    assert Videos.redo([old.id, recent.id, limited.id, upload.id]) == 3
+    assert Videos.list_unfinished_ids() == [upload.id, recent.id, old.id, limited.id]
+    assert Videos.count(Videos.list_videos()) == %{redo: 3, queued: 1}
+    assert [{"Ana", %{"Bitcoin" => _}}] = Videos.outlook(Videos.list_videos())
+
+    assert %{status: :done, redo: false, topics: [%{name: "Gold"}]} = Videos.process(recent.id)
+
+    assert Videos.process(limited.id) == :paused
+    assert %{status: :done, redo: true} = Videos.get_video(limited.id)
+    assert Videos.paused?()
+  end
+
   test "the queue leaves part of the 5-hour window free" do
     {:ok, video} = Videos.add_video("https://youtu.be/goldnew0000")
     {:ok, usage} = Finanfluencer.FakeSummarizer.usage()

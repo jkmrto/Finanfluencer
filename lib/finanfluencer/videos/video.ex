@@ -6,6 +6,8 @@ defmodule Finanfluencer.Videos.Video do
     field :youtube_id, :string
     field :status, Ecto.Enum, values: [:queued, :processing, :done, :failed], default: :queued
     field :error, :string
+    # Summarized again when nothing else is queued. Until then, the old summary stays.
+    field :redo, :boolean, default: false
     field :title, :string
     field :channel, :string
     field :duration, :integer
@@ -42,6 +44,7 @@ defmodule Finanfluencer.Videos.Video do
     |> cast(attrs, [
       :status,
       :error,
+      :redo,
       :title,
       :channel,
       :duration,

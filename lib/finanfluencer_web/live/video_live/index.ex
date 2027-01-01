@@ -87,7 +87,7 @@ defmodule FinanfluencerWeb.VideoLive.Index do
       socket,
       [
         entries: entries,
-        counts: Enum.frequencies_by(videos, & &1.status),
+        counts: Videos.count(videos),
         paused?: Videos.paused?()
       ] ++
         outlook(videos, socket.assigns.picked)
