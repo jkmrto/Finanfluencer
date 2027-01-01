@@ -1,7 +1,7 @@
 defmodule Finanfluencer.Videos do
   import Ecto.Query
 
-  alias Finanfluencer.Repo
+  alias Finanfluencer.{ClaudeUsage, Repo}
   alias Finanfluencer.Videos.{Video, Worker}
   alias Finanfluencer.YouTube
 
@@ -135,7 +135,8 @@ defmodule Finanfluencer.Videos do
   end
 
   defp run(video) do
-    with {:ok, info} <- fetch(video),
+    with :ok <- ClaudeUsage.check_room(),
+         {:ok, info} <- fetch(video),
          video = update!(video, info),
          {:ok, result} <- summarizer().summarize(info, topics()) do
       {:ok, update!(video, Map.put(result, :status, :done))}

@@ -1,6 +1,6 @@
 defmodule Finanfluencer.ChannelsTest do
   use Finanfluencer.DataCase
-  alias Finanfluencer.{Channels, Videos}
+  alias Finanfluencer.{Channels, ClaudeUsage, Videos}
 
   test "recognizes tutorials by their title" do
     for title <- [
@@ -89,6 +89,20 @@ defmodule Finanfluencer.ChannelsTest do
     assert Videos.process(video.id) == :paused
     assert Videos.get_video(video.id).status == :queued
     assert Videos.paused?()
+  end
+
+  test "the queue leaves part of the 5-hour window free" do
+    {:ok, video} = Videos.add_video("https://youtu.be/goldnew0000")
+    {:ok, usage} = Finanfluencer.FakeSummarizer.usage()
+    on_exit(fn -> ClaudeUsage.put(usage) end)
+
+    ClaudeUsage.put(put_in(usage.session.percent, 75))
+    assert Videos.process(video.id) == :paused
+    assert Videos.paused?()
+    refute_received {:fetched, _}
+
+    ClaudeUsage.put(put_in(usage.session.percent, 74))
+    assert Videos.process(video.id).status == :done
   end
 
   defp youtube_ids,

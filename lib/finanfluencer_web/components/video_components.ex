@@ -1,7 +1,7 @@
 defmodule FinanfluencerWeb.VideoComponents do
   use FinanfluencerWeb, :html
 
-  alias Finanfluencer.YouTube
+  alias Finanfluencer.{ClaudeUsage, YouTube}
 
   attr :video, :map, required: true
 
@@ -286,6 +286,9 @@ defmodule FinanfluencerWeb.VideoComponents do
           <.usage_window label="Sesión de 5 horas" window={usage.session} />
           <.usage_window label="Semana" window={usage.week} />
         </div>
+        <p class="mt-2 text-base-content/70">
+          Los vídeos se paran cuando la sesión llega al {ClaudeUsage.session_limit()} %, para dejarte el resto.
+        </p>
       </.async_result>
     </section>
     """
