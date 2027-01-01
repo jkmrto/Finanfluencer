@@ -176,8 +176,9 @@ defmodule FinanfluencerWeb.VideoLive.Index do
 
   defp outlook_hint do
     "Corto: los 3 meses siguientes al vídeo. Largo: a partir de ahí. Las opiniones de más de " <>
-      "4 semanas aparecen atenuadas y no cuentan en el resumen por activo. Pulsa una opinión " <>
-      "para abrir su vídeo, o un nombre para ver cómo ha cambiado."
+      "4 semanas aparecen atenuadas y no cuentan en el resumen por activo. Pasa el cursor por " <>
+      "el resumen, o púlsalo, para ver quién lo dice. Pulsa una opinión para abrir su vídeo, o " <>
+      "un nombre para ver cómo ha cambiado."
   end
 
   attr :first, Date, required: true

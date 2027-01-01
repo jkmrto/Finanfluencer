@@ -80,38 +80,68 @@ defmodule FinanfluencerWeb.VideoComponents do
     ~H"""
     <dl
       id="consensus"
-      class="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-base-300 bg-base-300 sm:grid-cols-3 lg:grid-cols-6"
+      class="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6"
     >
-      <div :for={topic <- @topics} id={"consensus-#{topic}"} class="bg-base-100 p-3">
+      <div
+        :for={{topic, index} <- Enum.with_index(@topics)}
+        id={"consensus-#{slug(topic)}"}
+        class="rounded-lg border border-base-300 p-3"
+      >
         <dt class="font-semibold">{spanish_topic(topic)}</dt>
         <dd
           :for={{label, period} <- periods()}
-          :if={counts = consensus_counts(@outlook, topic, period, @date)}
-          class="mt-2 text-xs"
+          :if={stances = recent_stances(@outlook, topic, period, @date)}
+          class="group/line relative mt-1 text-xs"
         >
-          <div class="flex flex-wrap items-center justify-between gap-x-2">
-            <span class="text-base-content/70">{label}</span>
-            <span class="flex gap-2 font-semibold tabular-nums">
-              <span
-                :for={{stance, count} <- counts}
-                class="inline-flex items-center gap-0.5"
-                title={"#{count} #{stance_text(stance, topic)}"}
-              >
-                <.icon name={stance_icon(stance)} class="size-3.5" />{count}
-                <span class="sr-only">{stance_text(stance, topic)}</span>
+          <button
+            type="button"
+            aria-describedby={"consensus-#{slug(topic)}-#{period}"}
+            class="-mx-1.5 block w-[calc(100%+0.75rem)] cursor-help rounded-md px-1.5 py-1 text-left transition-colors hover:bg-base-200"
+          >
+            <span class="flex flex-wrap items-center justify-between gap-x-2">
+              <span class="text-base-content/70">{label}</span>
+              <span class="flex gap-2 font-semibold tabular-nums">
+                <span :for={{stance, views} <- stances} class="inline-flex items-center gap-0.5">
+                  <.icon name={stance_icon(stance)} class="size-3.5" />{length(views)}
+                  <span class="sr-only">{stance_text(stance, topic)}</span>
+                </span>
               </span>
             </span>
-          </div>
-          <div class="mt-1 flex h-2 gap-0.5" aria-hidden="true">
-            <span
-              :for={{stance, count} <- counts}
-              class={["rounded-xs", stance_fill(stance)]}
-              style={"flex-grow: #{count}"}
-            ></span>
+            <span class="mt-1 flex h-2 gap-0.5" aria-hidden="true">
+              <span
+                :for={{stance, views} <- stances}
+                class={["rounded-xs", stance_fill(stance)]}
+                style={"flex-grow: #{length(views)}"}
+              ></span>
+            </span>
+          </button>
+          <div
+            id={"consensus-#{slug(topic)}-#{period}"}
+            role="tooltip"
+            class={
+              [
+                "pointer-events-none invisible absolute top-full z-40 w-72 space-y-3 rounded-lg border border-base-300 bg-base-100 p-3 text-sm opacity-0 shadow-lg transition-opacity group-focus-within/line:visible group-focus-within/line:opacity-100 group-hover/line:visible group-hover/line:opacity-100",
+                # Opens towards the inside, whatever the number of columns.
+                if(rem(index, 2) == 1, do: "max-sm:right-0", else: "max-sm:left-0"),
+                if(rem(index, 3) == 2, do: "sm:max-lg:right-0", else: "sm:max-lg:left-0"),
+                if(index > 2, do: "lg:right-0", else: "lg:left-0")
+              ]
+            }
+          >
+            <div :for={{stance, views} <- stances}>
+              <p class="flex items-center gap-1.5 font-semibold">
+                <span class={["size-2.5 rounded-xs", stance_fill(stance)]}></span>
+                {label} plazo: {stance_text(stance, topic)}
+              </p>
+              <p :for={{channel, view} <- views} class="mt-1.5 leading-snug">
+                <span class="font-semibold">{speaker(channel, view)}:</span>
+                {view.headline || view.view}
+              </p>
+            </div>
           </div>
         </dd>
         <dd
-          :if={Enum.all?(periods(), fn {_, p} -> !consensus_counts(@outlook, topic, p, @date) end)}
+          :if={Enum.all?(periods(), fn {_, p} -> !recent_stances(@outlook, topic, p, @date) end)}
           class="mt-2 text-xs text-base-content/70"
         >
           Sin opiniones recientes
@@ -121,19 +151,22 @@ defmodule FinanfluencerWeb.VideoComponents do
     """
   end
 
-  # The stances with at least one opinion, or nil when nobody has a recent one.
-  defp consensus_counts(outlook, topic, period, date) do
-    counts =
-      for(
-        {_channel, %{^topic => {video, view}}} <- outlook,
-        not old?(video, date),
-        do: Map.fetch!(view, period)
-      )
-      |> Enum.frequencies()
+  # The recent opinions as `{stance, [{channel, view}]}`, or nil when there are none.
+  defp recent_stances(outlook, topic, period, date) do
+    views =
+      for {channel, %{^topic => {video, view}}} <- outlook,
+          not old?(video, date),
+          do: {channel, view}
 
-    counts = for stance <- [:bullish, :neutral, :bearish], n = counts[stance], do: {stance, n}
-    if counts != [], do: counts
+    by_stance = Enum.group_by(views, fn {_, view} -> Map.fetch!(view, period) end)
+    stances = for s <- [:bullish, :neutral, :bearish], by_stance[s], do: {s, by_stance[s]}
+    if stances != [], do: stances
   end
+
+  defp speaker(_channel, %{guest: guest}) when is_binary(guest), do: "#{guest} (invitado)"
+  defp speaker(channel, _view), do: channel
+
+  defp slug(topic), do: String.replace(topic, ~r/\W+/, "-")
 
   defp stance_fill(:bullish), do: "bg-emerald-600 dark:bg-emerald-400"
   defp stance_fill(:bearish), do: "bg-red-600 dark:bg-red-400"

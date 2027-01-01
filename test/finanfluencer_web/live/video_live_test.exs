@@ -282,7 +282,10 @@ defmodule FinanfluencerWeb.VideoLiveTest do
   end
 
   test "counts the recent opinions on each asset" do
-    view = fn short, long -> %{name: "Gold", short_term: short, long_term: long} end
+    view = fn short, long ->
+      %{name: "Gold", short_term: short, long_term: long, headline: "Porque sí", guest: nil}
+    end
+
     recent = %Videos.Video{id: 1, published_on: ~D[2026-12-28]}
     old = %Videos.Video{id: 2, published_on: ~D[2026-11-01]}
 
@@ -291,7 +294,7 @@ defmodule FinanfluencerWeb.VideoLiveTest do
         outlook: [
           {"Ana", %{"Gold" => {recent, view.(:bullish, :not_stated)}}},
           {"Bob", %{"Gold" => {recent, view.(:bullish, :not_stated)}}},
-          {"Eva", %{"Gold" => {recent, view.(:bearish, :not_stated)}}},
+          {"Eva", %{"Gold" => {recent, %{view.(:bearish, :not_stated) | guest: "Luis"}}}},
           {"Old", %{"Gold" => {old, view.(:neutral, :bullish)}}}
         ],
         topics: ["Gold", "Bitcoin"],
@@ -299,8 +302,16 @@ defmodule FinanfluencerWeb.VideoLiveTest do
       )
       |> LazyHTML.from_fragment()
 
-    titles = html |> LazyHTML.query("#consensus-Gold [title]") |> LazyHTML.attribute("title")
-    assert titles == ["2 alcista", "1 bajista"]
+    text = fn selector ->
+      html |> LazyHTML.query(selector) |> LazyHTML.text() |> String.split() |> Enum.join(" ")
+    end
+
+    assert text.("#consensus-Gold button") == "Corto 2 alcista 1 bajista"
+
+    assert text.("#consensus-Gold-short_term") ==
+             "Corto plazo: alcista Ana: Porque sí Bob: Porque sí " <>
+               "Corto plazo: bajista Luis (invitado): Porque sí"
+
     assert html |> LazyHTML.query("#consensus-Bitcoin") |> LazyHTML.text() =~ "Sin opiniones"
   end
 end
