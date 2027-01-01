@@ -1,7 +1,7 @@
 defmodule FinanfluencerWeb.AdminTest do
   use FinanfluencerWeb.ConnCase
   import Phoenix.LiveViewTest
-  alias Finanfluencer.Videos
+  alias Finanfluencer.{ClaudeUsage, Videos}
 
   @moduletag :capture_log
 
@@ -131,6 +131,40 @@ defmodule FinanfluencerWeb.AdminTest do
     for v <- Videos.list_unfinished(), do: Videos.process(v.id)
     _ = :sys.get_state(view.pid)
     assert has_element?(view, "#queue-empty")
+  end
+
+  test "a paused queue says why and can be resumed", %{conn: conn, video: video} do
+    {:ok, usage} = Finanfluencer.FakeSummarizer.usage()
+    on_exit(fn -> ClaudeUsage.put(usage) end)
+    ClaudeUsage.put(put_in(usage.session.percent, 93))
+    {:ok, %{session: %{percent: 93}}} = ClaudeUsage.get()
+
+    worker = start_supervised!(Videos.Worker)
+    {:paused, timer} = :sys.get_state(worker)
+
+    {:ok, view, _} = live(conn, ~p"/admin/queue")
+    assert has_element?(view, "#queue-paused", "93 %")
+
+    resume = fn ->
+      view |> element("#resume-queue") |> render_click()
+      # The first call waits for the retry to be queued, and the second for the video.
+      _ = :sys.get_state(worker)
+      state = :sys.get_state(worker)
+      _ = :sys.get_state(view.pid)
+      state
+    end
+
+    # Resuming reads the usage again, which is 24 %, and replaces the scheduled retry.
+    Finanfluencer.Settings.update(%{session_limit: 20})
+    assert {:paused, new_timer} = resume.()
+    assert has_element?(view, "#queue-paused", "24 %")
+    refute Process.read_timer(timer)
+    assert Process.read_timer(new_timer)
+
+    Finanfluencer.Settings.update(%{session_limit: 75})
+    assert resume.() == :running
+    assert has_element?(view, "#queue-empty")
+    assert Videos.get_video(video.id).status == :done
   end
 
   defp cells(view) do

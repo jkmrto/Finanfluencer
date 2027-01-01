@@ -61,6 +61,12 @@ defmodule Finanfluencer.Videos do
         from v in Video, where: (v.status == :queued or v.redo) and not is_nil(v.error)
       )
 
+  @doc "Tries again now instead of waiting. The queue pauses again if the limit is still there."
+  def resume do
+    ClaudeUsage.clear()
+    Worker.resume()
+  end
+
   def list_failed,
     do: Repo.all(from v in Video, where: v.status == :failed, order_by: [desc: v.id])
 
