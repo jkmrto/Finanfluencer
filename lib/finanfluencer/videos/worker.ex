@@ -28,12 +28,13 @@ defmodule Finanfluencer.Videos.Worker do
   @impl true
   def handle_cast(:resume, :running), do: {:noreply, :running}
 
-  def handle_cast(:resume, :paused) do
+  def handle_cast(:resume, {:paused, timer}) do
+    Process.cancel_timer(timer)
     enqueue_unfinished()
     {:noreply, :running}
   end
 
-  def handle_cast(:process, :paused), do: {:noreply, :paused}
+  def handle_cast(:process, {:paused, _timer} = state), do: {:noreply, state}
 
   def handle_cast(:process, :running) do
     case Videos.list_unfinished() do
@@ -43,7 +44,7 @@ defmodule Finanfluencer.Videos.Worker do
   end
 
   @impl true
-  def handle_info(:resume, _state) do
+  def handle_info(:resume, {:paused, _timer}) do
     enqueue_unfinished()
     {:noreply, :running}
   end
@@ -61,8 +62,7 @@ defmodule Finanfluencer.Videos.Worker do
       end
 
     if result == :paused do
-      Process.send_after(self(), :resume, @pause)
-      :paused
+      {:paused, Process.send_after(self(), :resume, @pause)}
     else
       :running
     end

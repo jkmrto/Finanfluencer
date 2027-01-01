@@ -32,6 +32,9 @@ defmodule Finanfluencer.ClaudeUsage do
 
   def put(usage), do: GenServer.cast(__MODULE__, {:put, usage})
 
+  @doc "Forgets the last known usage, so the next check asks Claude again."
+  def clear, do: GenServer.cast(__MODULE__, :clear)
+
   @doc "Reads the usage from the events that Claude Code prints, or returns nil."
   def from_events(events) do
     windows =
@@ -57,6 +60,8 @@ defmodule Finanfluencer.ClaudeUsage do
   @impl true
   def handle_cast({:put, usage}, _state), do: {:noreply, {DateTime.utc_now(), {:ok, usage}}}
 
+  def handle_cast(:clear, _state), do: {:noreply, nil}
+
   defp fresh?(nil), do: false
 
   defp fresh?({at, usage}) do
@@ -64,7 +69,7 @@ defmodule Finanfluencer.ClaudeUsage do
     DateTime.diff(now, at, :minute) < @max_age_minutes and not renewed?(usage, now)
   end
 
-  defp renewed?({:ok, %{session: %{resets_at: at}}}, now), do: DateTime.after?(now, at)
+  defp renewed?({:ok, %{session: %{resets_at: at}}}, now), do: not DateTime.before?(now, at)
   defp renewed?(_error, _now), do: false
 
   defp summarizer,
