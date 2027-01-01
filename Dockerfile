@@ -25,11 +25,14 @@ RUN apt-get update \
   && apt-get install -y --no-install-recommends ca-certificates curl python3 \
   && rm -rf /var/lib/apt/lists/*
 COPY --from=ghcr.io/astral-sh/uv:0.9 /uv /uvx /usr/local/bin/
+RUN useradd --create-home --uid 1000 app && install -d -o app -g app /app /data
+USER app
 RUN curl -fsSL https://claude.ai/install.sh | bash
 
-COPY --from=build /app/_build/prod/rel/finanfluencer ./
+COPY --from=build --chown=app:app /app/_build/prod/rel/finanfluencer ./
 
-ENV PATH=/root/.local/bin:$PATH \
+ENV PATH=/home/app/.local/bin:$PATH \
+  HOME=/home/app \
   LANG=C.UTF-8 \
   PHX_SERVER=true \
   DATABASE_PATH=/data/finanfluencer.db \

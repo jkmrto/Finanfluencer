@@ -29,6 +29,9 @@ delete `finanfluencer_dev.db-wal` and `finanfluencer_dev.db-shm`, and copy the b
 - `AUTH_USERNAME` and `AUTH_PASSWORD` are the login of `/admin`, which is closed without them.
 - `CLAUDE_CODE_OAUTH_TOKEN`, from `claude setup-token`, turns on processing. It lasts a year.
 
+The app runs as the user `app` (1000), not as root. A new volume belongs to root, so run
+`chown -R 1000:1000 /data` on the machine once.
+
 With Claude set up, the channels are checked for new videos every 6 hours. When Claude or YouTube reach a
 limit, the queue waits and tries again every 30 minutes. It also stops at 75% of the plan's
 5-hour window, which leaves the rest for other uses. The admin panel changes that limit.
