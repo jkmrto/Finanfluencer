@@ -22,12 +22,16 @@ defmodule FinanfluencerWeb.Admin do
       else: {:halt, Phoenix.LiveView.redirect(socket, to: ~p"/admin/login")}
   end
 
-  # The header of the admin pages shows the usage. Every summary may change it.
+  # The header of the admin pages shows the usage and the limit, which is part of the videos.
+  # An open page never asks Claude on its own, as that spends the plan.
   defp track_usage(socket) do
+    if Phoenix.LiveView.connected?(socket), do: ClaudeUsage.subscribe()
+
     socket
     |> load_usage()
     |> Phoenix.LiveView.attach_hook(:usage, :handle_info, fn
-      {:video_changed, _id}, socket -> {:cont, load_usage(socket)}
+      :usage_changed, socket -> {:halt, load_usage(socket)}
+      {:video_changed, nil}, socket -> {:cont, load_usage(socket)}
       _message, socket -> {:cont, socket}
     end)
   end

@@ -109,14 +109,13 @@ defmodule FinanfluencerWeb.AdminTest do
     on_exit(fn -> ClaudeUsage.put(usage) end)
 
     for path <- [~p"/admin", ~p"/admin/channels", ~p"/admin/queue", ~p"/admin/videos/#{video}"] do
-      ClaudeUsage.put(usage)
+      put_usage(usage)
       {:ok, view, _} = live(conn, path)
       render_async(view)
       assert has_element?(view, "#claude-usage-percent", "24 %")
       assert has_element?(view, "#claude-usage-detail", "13 %")
 
-      ClaudeUsage.put(put_in(usage.session.percent, 50))
-      send(view.pid, {:video_changed, nil})
+      put_usage(put_in(usage.session.percent, 50))
       render_async(view)
       assert has_element?(view, "#claude-usage-percent", "50 %")
     end
@@ -152,8 +151,7 @@ defmodule FinanfluencerWeb.AdminTest do
   test "a paused queue says why and can be resumed", %{conn: conn, video: video} do
     {:ok, usage} = Finanfluencer.FakeSummarizer.usage()
     on_exit(fn -> ClaudeUsage.put(usage) end)
-    ClaudeUsage.put(put_in(usage.session.percent, 93))
-    {:ok, %{session: %{percent: 93}}} = ClaudeUsage.get()
+    put_usage(put_in(usage.session.percent, 93))
 
     worker = start_supervised!(Videos.Worker)
     {:paused, timer} = :sys.get_state(worker)
@@ -181,6 +179,12 @@ defmodule FinanfluencerWeb.AdminTest do
     assert resume.() == :running
     assert has_element?(view, "#queue-empty")
     assert Videos.get_video(video.id).status == :done
+  end
+
+  # Reading it back waits until it is saved and announced.
+  defp put_usage(usage) do
+    ClaudeUsage.put(usage)
+    {:ok, ^usage} = ClaudeUsage.get()
   end
 
   defp cells(view) do

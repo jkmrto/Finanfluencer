@@ -8,8 +8,12 @@ defmodule Finanfluencer.ClaudeUsage do
   alias Finanfluencer.Settings
 
   @max_age_minutes 10
+  @pubsub Finanfluencer.PubSub
 
   def start_link(_), do: GenServer.start_link(__MODULE__, nil, name: __MODULE__)
+
+  @doc "Sends `:usage_changed` every time the usage is read or updated."
+  def subscribe, do: Phoenix.PubSub.subscribe(@pubsub, "claude_usage")
 
   @doc "Returns `{:ok, %{session: window, week: window}}` or `{:error, message}`."
   def get, do: GenServer.call(__MODULE__, :get, :infinity)
@@ -53,14 +57,19 @@ defmodule Finanfluencer.ClaudeUsage do
 
   @impl true
   def handle_call(:get, _from, state) do
-    state = if fresh?(state), do: state, else: {DateTime.utc_now(), summarizer().usage()}
+    state = if fresh?(state), do: state, else: save(summarizer().usage())
     {:reply, elem(state, 1), state}
   end
 
   @impl true
-  def handle_cast({:put, usage}, _state), do: {:noreply, {DateTime.utc_now(), {:ok, usage}}}
+  def handle_cast({:put, usage}, _state), do: {:noreply, save({:ok, usage})}
 
   def handle_cast(:clear, _state), do: {:noreply, nil}
+
+  defp save(result) do
+    Phoenix.PubSub.broadcast(@pubsub, "claude_usage", :usage_changed)
+    {DateTime.utc_now(), result}
+  end
 
   defp fresh?(nil), do: false
 
