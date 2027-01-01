@@ -39,7 +39,7 @@ defmodule FinanfluencerWeb.VideoLive.Show do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash}>
+    <Layouts.app flash={@flash} admin?={@admin?}>
       <.link navigate={@home} class="link text-sm">{if @admin?,
         do: "All videos",
         else: "Volver a la tabla"}</.link>

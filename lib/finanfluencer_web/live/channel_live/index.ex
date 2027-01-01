@@ -91,7 +91,7 @@ defmodule FinanfluencerWeb.ChannelLive.Index do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash}>
+    <Layouts.app flash={@flash} admin?={@admin?}>
       <.admin_tabs current={:channels} />
 
       <div lang="es">

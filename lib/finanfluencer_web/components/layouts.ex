@@ -31,14 +31,16 @@ defmodule FinanfluencerWeb.Layouts do
     default: nil,
     doc: "the current [scope](https://phoenix.hexdocs.pm/scopes.html)"
 
+  attr :admin?, :boolean, default: false, doc: "whether the page is part of the admin panel"
+
   slot :inner_block, required: true
 
   def app(assigns) do
     ~H"""
     <header class="border-b border-base-300">
-      <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
+      <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-6">
         <.link navigate={~p"/"} class="text-lg font-bold tracking-tight">Finanfluencer</.link>
-        <div class="flex items-center gap-4">
+        <div class="flex items-center gap-2 sm:gap-4">
           <.link
             :if={FinanfluencerWeb.Admin.open?()}
             id="admin-link"
@@ -46,6 +48,22 @@ defmodule FinanfluencerWeb.Layouts do
             class="btn btn-sm"
           >
             Admin
+          </.link>
+          <.link
+            :if={@admin? and FinanfluencerWeb.Admin.password?()}
+            id="logout"
+            href={~p"/admin/logout"}
+            method="delete"
+            lang="es"
+            aria-label="Cerrar sesión"
+            title="Cerrar sesión"
+            class="group btn btn-ghost btn-sm transition-colors hover:border-error/30 hover:bg-error/10 hover:text-error max-sm:btn-square"
+          >
+            <.icon
+              name="hero-arrow-right-start-on-rectangle-mini"
+              class="size-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
+            />
+            <span class="max-sm:hidden">Cerrar sesión</span>
           </.link>
           <.theme_toggle />
         </div>

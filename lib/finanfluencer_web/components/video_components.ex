@@ -385,15 +385,6 @@ defmodule FinanfluencerWeb.VideoComponents do
       >
         {label}
       </.link>
-      <.link
-        :if={FinanfluencerWeb.Admin.password?()}
-        id="logout"
-        href={~p"/admin/logout"}
-        method="delete"
-        class="ml-auto pb-2 text-base-content/70 hover:text-base-content"
-      >
-        Cerrar sesión
-      </.link>
     </nav>
     """
   end

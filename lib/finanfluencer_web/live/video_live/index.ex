@@ -243,7 +243,7 @@ defmodule FinanfluencerWeb.VideoLive.Index do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash}>
+    <Layouts.app flash={@flash} admin?={@admin?}>
       <.admin_tabs :if={@admin?} current={:videos} />
 
       <.form :if={@admin?} for={@form} id="add-video" phx-submit="add">
