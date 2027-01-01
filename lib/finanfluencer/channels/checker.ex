@@ -1,5 +1,5 @@
 defmodule Finanfluencer.Channels.Checker do
-  @moduledoc "Looks for new videos on start and then once a day."
+  @moduledoc "Looks for new videos on start and then every 6 hours."
   use GenServer
 
   def start_link(_), do: GenServer.start_link(__MODULE__, nil, name: __MODULE__)
@@ -15,7 +15,7 @@ defmodule Finanfluencer.Channels.Checker do
 
   defp check(state) do
     Finanfluencer.Channels.check()
-    Process.send_after(self(), :check, :timer.hours(24))
+    Process.send_after(self(), :check, :timer.hours(6))
     {:noreply, state}
   end
 end

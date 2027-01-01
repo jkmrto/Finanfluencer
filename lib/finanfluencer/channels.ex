@@ -1,5 +1,5 @@
 defmodule Finanfluencer.Channels do
-  @moduledoc "Finds videos about the tracked assets on the followed channels."
+  @moduledoc "Finds new videos on the followed channels, leaving out tutorials."
   import Ecto.Query
 
   alias Finanfluencer.Channels.{Channel, Importer}
@@ -12,7 +12,9 @@ defmodule Finanfluencer.Channels do
 
   @asset ~r"\boro\b|\bgold\b|bitcoin|\bbtc\b|s&p|\bsp ?500|emergentes|emerging markets|\bchina\b"iu
   @market ~r"\bbolsas?\b|wall street|mercados?\b|stock market|\bmarkets?\b|\brally|correcci[oó]n|nasdaq|crash|desplome|ca[ií]das?\b|m[aá]ximos|bajista|alcista|volatilidad|recesi[oó]n|recession|rebote"iu
-  @other ~r"\b\d+ (acciones|stocks)|inmobiliari|vivienda|housing"iu
+  # Starting with "how to", or anything sold as a course or a guide. "How I will invest in
+  # 2027" is an opinion, and so is a yearly "investment guide".
+  @tutorial ~r"^\W*c[oó]mo (invertir|ahorrar|crear|empezar|analizar|valorar|elegir|calcular|funcionan?|gestionar|construir|saber|repartir)\b|^\W*how to (invest|save|start|build|analy[sz]e|value|choose)\b|^\W*(qu[eé] (es|son)|what (is|are))\b|desde (cero|0)\b|\bde (cero|0) a\b|from (zero|scratch)|paso a paso|step by step|\b(curso|course|tutorial|principiantes|beginners?)\b|gu[ií]a\b(?! de inversi[oó]n \d)|explicado f[aá]cil|tard[eé] años en"iu
 
   def periods, do: @periods
 
@@ -55,7 +57,10 @@ defmodule Finanfluencer.Channels do
     broadcast()
   end
 
-  @doc "Queues one related video per week, newest first, skipping weeks that already have one."
+  @doc """
+  Queues one video per week, newest first, skipping tutorials and weeks that already have
+  one. Titles about a tracked asset go first, then those about the market.
+  """
   def import_videos(id) do
     if channel = Repo.get(Channel, id) do
       case youtube().history(channel.path, channel.months) do
@@ -81,11 +86,19 @@ defmodule Finanfluencer.Channels do
     |> Enum.sort_by(&elem(&1, 0), {:desc, Date})
     |> Enum.reject(fn {_week, videos} -> Enum.any?(videos, &(&1.id in known)) end)
     |> Enum.flat_map(fn {_week, videos} ->
-      related = Enum.filter(videos, &relevant?(&1.title))
-      # A title that names a tracked asset is better than one about the market.
-      best = Enum.find(related, &(&1.title =~ @asset)) || List.first(related)
-      List.wrap(best)
+      videos
+      |> Enum.reject(&tutorial?(&1.title))
+      |> Enum.sort_by(&priority(&1.title))
+      |> Enum.take(1)
     end)
+  end
+
+  defp priority(title) do
+    cond do
+      title =~ @asset -> 0
+      title =~ @market -> 1
+      true -> 2
+    end
   end
 
   @doc "Queues the new videos of every followed channel."
@@ -95,15 +108,11 @@ defmodule Finanfluencer.Channels do
     for %{status: :ready, path: path} <- list_channels(),
         {:ok, latest} <- [youtube().latest(path)],
         video <- latest |> newer_than_known() |> Enum.reverse(),
-        relevant?(video.title),
+        not tutorial?(video.title),
         do: add_video(video)
   end
 
-  # Titles that only name single stocks or housing are left out unless they name an asset.
-  def relevant?(title) do
-    title = String.replace(title, ~r"\|\s*wall street\b.*$"iu, "")
-    title =~ @asset or (title =~ @market and not (title =~ @other))
-  end
+  def tutorial?(title), do: title =~ @tutorial
 
   # The list is newest first. Older videos were already considered, even if left out.
   defp newer_than_known(latest) do

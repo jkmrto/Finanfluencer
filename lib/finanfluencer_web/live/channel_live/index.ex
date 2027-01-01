@@ -104,7 +104,7 @@ defmodule FinanfluencerWeb.ChannelLive.Index do
           </div>
           <p :if={@error} id="channel-error" class="mt-2 text-sm text-error">{@error}</p>
           <p id="channel-help" class="mt-2 text-sm text-base-content/70">
-            Se resume un vídeo por semana, solo si el título trata de tus activos o del mercado.
+            Se resume un vídeo por semana, sin contar tutoriales. Después, todos los nuevos.
             Un año son hasta 53 vídeos y puede agotar tu límite de Claude.
           </p>
         </form>

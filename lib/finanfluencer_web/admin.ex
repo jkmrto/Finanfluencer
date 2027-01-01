@@ -37,6 +37,8 @@ defmodule FinanfluencerWeb.Admin do
       else: conn |> Phoenix.Controller.redirect(to: ~p"/admin/login") |> halt()
   end
 
+  def open?, do: auth() != :closed
+
   def password?, do: is_list(auth())
 
   def valid_login?(username, password) do

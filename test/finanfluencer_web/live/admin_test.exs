@@ -15,6 +15,7 @@ defmodule FinanfluencerWeb.AdminTest do
     {:ok, view, _} = live(conn, ~p"/")
     assert has_element?(view, "#outlook")
     for id <- ~w(#add-video #queue #videos), do: refute(has_element?(view, id))
+    assert has_element?(view, "#admin-link")
   end
 
   test "public visitors can read a finished video but not change it", %{conn: conn, video: video} do
@@ -42,7 +43,7 @@ defmodule FinanfluencerWeb.AdminTest do
 
     assert conn |> get(~p"/admin") |> response(404)
     assert conn |> get(~p"/admin/videos/#{video}") |> response(404)
-    assert conn |> get(~p"/") |> html_response(200)
+    refute conn |> get(~p"/") |> html_response(200) =~ "admin-link"
   end
 
   describe "with a password" do

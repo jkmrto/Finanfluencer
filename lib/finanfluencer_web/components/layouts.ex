@@ -38,7 +38,17 @@ defmodule FinanfluencerWeb.Layouts do
     <header class="border-b border-base-300">
       <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
         <.link navigate={~p"/"} class="text-lg font-bold tracking-tight">Finanfluencer</.link>
-        <.theme_toggle />
+        <div class="flex items-center gap-4">
+          <.link
+            :if={FinanfluencerWeb.Admin.open?()}
+            id="admin-link"
+            href={~p"/admin"}
+            class="btn btn-sm"
+          >
+            Admin
+          </.link>
+          <.theme_toggle />
+        </div>
       </div>
     </header>
 

@@ -2,14 +2,26 @@ defmodule Finanfluencer.ChannelsTest do
   use Finanfluencer.DataCase
   alias Finanfluencer.{Channels, Videos}
 
-  test "keeps only titles about the tracked assets or the market" do
-    assert Channels.relevant?("El ORO rompe MÁXIMOS HISTÓRICOS | Wall Street 12-09-2025")
-    assert Channels.relevant?("¿Puede seguir SUBIENDO la bolsa?")
-    assert Channels.relevant?("Bitcoin entra en colapso")
-    refute Channels.relevant?("Los ARANCELES no generan INFLACIÓN | Wall Street 12-06-2025")
-    refute Channels.relevant?("3 acciones que van a explotar en bolsa")
-    refute Channels.relevant?("Crisis de la vivienda: invertir en el mercado inmobiliario")
-    refute Channels.relevant?("Cómo ahorrar tus primeros 100.000€")
+  test "recognizes tutorials by their title" do
+    for title <- [
+          "Cómo INVERTIR desde CERO en 2027 | Curso de Inversión GRATIS",
+          "Cómo invertir en bonos: rentabilidad, riesgos y errores que debes evitar",
+          "¿Cómo saber si INVIERTES BIEN? Rentabilidad, riesgo y costes",
+          "Tardé Años en Entender los RATIOS (tú en 30 minutos)",
+          "Guía sobre BONOS: el verdadero termómetro del mercado",
+          "¿Qué es el HALVING de BITCOIN?",
+          "How to invest in gold"
+        ],
+        do: assert(Channels.tutorial?(title), title)
+
+    for title <- [
+          "El DÓLAR no FRENA y aumenta la PRESIÓN",
+          "Ha llegado el reset (cómo voy a invertir en 2027)",
+          "ALTO RIESGO: Cómo INVERTIR en SpaceX antes de su salida a bolsa",
+          "VUELVEN Las SUBIDAS de TIPOS a WALLSTREET: Cómo Impacta",
+          "Guía de Inversión 2026: Diversificación y Gestión Activa"
+        ],
+        do: refute(Channels.tutorial?(title), title)
   end
 
   test "reads the channel from its link" do
@@ -31,7 +43,7 @@ defmodule Finanfluencer.ChannelsTest do
         do: assert({:error, _} = Channels.channel_path(url))
   end
 
-  test "queues the best related video of each week without one" do
+  test "queues the best video of each week without one" do
     {:ok, _} = Videos.add_video("https://youtu.be/known000001")
     {:ok, channel} = Channels.add_channel("@new", 12)
     Channels.import_videos(channel.id)
@@ -58,7 +70,7 @@ defmodule Finanfluencer.ChannelsTest do
              videos |> Finanfluencer.YouTube.estimate_dates() |> Enum.map(& &1.published_on)
   end
 
-  test "adds the new related videos and stops at the first known one" do
+  test "adds the new videos except tutorials and stops at the first known one" do
     Repo.delete_all(Channels.Channel)
 
     for path <- ["@one", "@blocked"],

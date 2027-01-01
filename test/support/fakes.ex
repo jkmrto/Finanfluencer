@@ -4,7 +4,7 @@ defmodule Finanfluencer.FakeYouTube do
   def latest("@one") do
     {:ok,
      [
-       %{id: "unrelated00", title: "Cómo ahorrar"},
+       %{id: "unrelated00", title: "Cómo ahorrar desde cero"},
        %{id: "goldnew0000", title: "El oro sube"},
        %{id: "known000000", title: "La bolsa cae"},
        %{id: "goldold0000", title: "El oro cae"}
@@ -24,7 +24,7 @@ defmodule Finanfluencer.FakeYouTube do
        videos: [
          video.("market00001", "La bolsa sube", Date.add(monday, -1)),
          video.("asset000001", "El oro sube", Date.add(monday, -2)),
-         video.("savings0001", "Cómo ahorrar", Date.add(monday, -8)),
+         video.("savings0001", "Cómo ahorrar desde cero", Date.add(monday, -8)),
          video.("known000001", "Bitcoin cae", Date.add(monday, -15)),
          video.("sameweek001", "El oro cae", Date.add(monday, -16)),
          video.("tooold00001", "El oro cae", Date.add(today, -400))
