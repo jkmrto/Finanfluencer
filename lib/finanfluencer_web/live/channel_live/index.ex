@@ -2,7 +2,7 @@ defmodule FinanfluencerWeb.ChannelLive.Index do
   use FinanfluencerWeb, :live_view
 
   import FinanfluencerWeb.VideoComponents
-  alias Finanfluencer.{Channels, ClaudeUsage, Settings, Videos}
+  alias Finanfluencer.{Channels, Videos}
 
   @impl true
   def mount(_params, _session, socket) do
@@ -17,11 +17,9 @@ defmodule FinanfluencerWeb.ChannelLive.Index do
        page_title: "Canales",
        url: "",
        months: "12",
-       error: nil,
-       settings: to_form(Settings.change(Settings.get()))
+       error: nil
      )
-     |> load_channels()
-     |> load_usage()}
+     |> load_channels()}
   end
 
   @impl true
@@ -29,19 +27,6 @@ defmodule FinanfluencerWeb.ChannelLive.Index do
     case Channels.add_channel(url, String.to_integer(months)) do
       {:ok, _} -> {:noreply, socket |> assign(url: "", error: nil) |> load_channels()}
       {:error, message} -> {:noreply, assign(socket, url: url, months: months, error: message)}
-    end
-  end
-
-  def handle_event("save_settings", %{"settings" => attrs}, socket) do
-    case Videos.update_settings(attrs) do
-      {:ok, settings} ->
-        {:noreply,
-         socket
-         |> assign(settings: to_form(Settings.change(settings)))
-         |> put_flash(:info, "Límite guardado")}
-
-      {:error, changeset} ->
-        {:noreply, assign(socket, settings: to_form(changeset))}
     end
   end
 
@@ -57,13 +42,7 @@ defmodule FinanfluencerWeb.ChannelLive.Index do
   end
 
   @impl true
-  def handle_info(_changed, socket), do: {:noreply, socket |> load_channels() |> load_usage()}
-
-  defp load_usage(socket) do
-    assign_async(socket, :usage, fn ->
-      with {:ok, usage} <- ClaudeUsage.get(), do: {:ok, %{usage: usage}}
-    end)
-  end
+  def handle_info(_changed, socket), do: {:noreply, socket |> load_channels()}
 
   defp load_channels(socket) do
     videos = Videos.list_videos()
@@ -85,7 +64,7 @@ defmodule FinanfluencerWeb.ChannelLive.Index do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} admin?={@admin?}>
+    <Layouts.app flash={@flash} admin?={@admin?} usage={@usage}>
       <.admin_tabs current={:channels} queue={@queue} />
 
       <div>
@@ -121,8 +100,6 @@ defmodule FinanfluencerWeb.ChannelLive.Index do
             Un año son hasta 53 vídeos y puede agotar tu límite de Claude.
           </p>
         </form>
-
-        <.claude_usage usage={@usage} settings={@settings} />
 
         <h2 class="mt-10 text-xl font-bold">Canales que sigues</h2>
         <p :if={@channels == []} class="mt-4 text-base-content/70">Todavía no sigues ningún canal.</p>

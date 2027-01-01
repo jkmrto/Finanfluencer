@@ -335,81 +335,35 @@ defmodule FinanfluencerWeb.VideoComponents do
   defp stance_icon(:bearish), do: "hero-arrow-trending-down-mini"
   defp stance_icon(:neutral), do: "hero-minus-mini"
 
-  attr :usage, Phoenix.LiveView.AsyncResult, required: true
   attr :settings, Phoenix.HTML.Form, required: true
 
-  def claude_usage(assigns) do
+  def limit_form(assigns) do
     ~H"""
-    <section id="claude-usage" class="mt-6 max-w-xl text-sm">
-      <h2 class="font-semibold">Uso de tu plan de Claude</h2>
-      <.async_result :let={usage} assign={@usage}>
-        <:loading>
-          <p class="mt-1 text-base-content/70">Consultando...</p>
-        </:loading>
-        <:failed>
-          <p class="mt-1 text-base-content/70">No se ha podido consultar.</p>
-        </:failed>
-        <div class="mt-2 grid gap-4 sm:grid-cols-2">
-          <.usage_window label="Sesión de 5 horas" window={usage.session} />
-          <.usage_window label="Semana" window={usage.week} />
-        </div>
-      </.async_result>
-      <.form for={@settings} id="settings-form" phx-submit="save_settings" class="mt-4">
-        <label for="session-limit">Parar los vídeos cuando la sesión de 5 horas llegue al</label>
-        <div class="mt-1 flex items-center gap-2">
-          <.input
-            field={@settings[:session_limit]}
-            id="session-limit"
-            type="number"
-            min="0"
-            max="100"
-            required
-            class="input input-sm w-20 tabular-nums"
-          />
-          <span>%</span>
-          <button class="btn btn-sm" phx-disable-with="Guardando...">Guardar</button>
-        </div>
-        <p class="mt-1 text-base-content/70">
-          El resto queda libre para ti. Con 0 no se procesa ningún vídeo.
-        </p>
-      </.form>
-    </section>
-    """
-  end
-
-  attr :label, :string, required: true
-  attr :window, :map, required: true
-
-  defp usage_window(assigns) do
-    ~H"""
-    <div>
-      <p class="flex justify-between">
-        <span>{@label}</span>
-        <span class="font-semibold tabular-nums">{@window.percent} %</span>
+    <.form
+      for={@settings}
+      id="settings-form"
+      phx-submit="save_settings"
+      class="mt-10 max-w-3xl text-sm"
+    >
+      <label for="session-limit" class="font-semibold">Parar los vídeos cuando la sesión de 5 horas llegue al</label>
+      <div class="mt-1 flex items-center gap-2">
+        <.input
+          field={@settings[:session_limit]}
+          id="session-limit"
+          type="number"
+          min="0"
+          max="100"
+          required
+          class="input input-sm w-20 tabular-nums"
+        />
+        <span>%</span>
+        <button class="btn btn-sm" phx-disable-with="Guardando...">Guardar</button>
+      </div>
+      <p class="mt-1 text-base-content/70">
+        El resto queda libre para ti. Con 0 no se procesa ningún vídeo.
       </p>
-      <progress
-        class={[
-          "progress mt-1 w-full",
-          if(@window.percent >= 90, do: "progress-error", else: "progress-primary")
-        ]}
-        value={@window.percent}
-        max="100"
-        aria-label={@label}
-      />
-      <p class="text-xs text-base-content/70">{renews(@window.resets_at)}</p>
-    </div>
+    </.form>
     """
-  end
-
-  defp renews(resets_at) do
-    minutes = DateTime.diff(resets_at, DateTime.utc_now(), :minute)
-
-    cond do
-      minutes <= 0 -> "Ya se ha renovado"
-      minutes < 60 -> "Se renueva en #{minutes} min"
-      minutes < 24 * 60 -> "Se renueva en #{div(minutes, 60)} h #{rem(minutes, 60)} min"
-      true -> "Se renueva en #{div(minutes, 1440)} d #{minutes |> rem(1440) |> div(60)} h"
-    end
   end
 
   defp queue_badge(%{queue: {state, pending}} = assigns) do

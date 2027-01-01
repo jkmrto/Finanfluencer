@@ -95,27 +95,43 @@ defmodule FinanfluencerWeb.AdminTest do
     end
   end
 
-  test "retries the failed videos and shows the Claude usage", %{conn: conn, video: video} do
+  test "retries the failed videos", %{conn: conn, video: video} do
     Videos.fail(video.id, "Claude: You've hit your 5-hour limit")
-    {:ok, view, _} = live(conn, ~p"/admin")
-    assert render_async(view) =~ "24 %"
-
     {:ok, view, _} = live(conn, ~p"/admin/queue")
     view |> element("#retry-failed") |> render_click()
     refute has_element?(view, "#retry-failed")
     assert %{status: :queued, error: nil} = Videos.get_video(video.id)
   end
 
-  test "changes the usage limit and keeps it", %{conn: conn} do
-    for path <- [~p"/admin", ~p"/admin/channels"], limit <- [40, 60] do
-      {:ok, view, _} = live(conn, path)
-      view |> form("#settings-form", settings: %{session_limit: limit}) |> render_submit()
-      assert Finanfluencer.Settings.get().session_limit == limit
+  test "every admin page shows the Claude usage in its header and keeps it up to date",
+       %{conn: conn, video: video} do
+    {:ok, usage} = Finanfluencer.FakeSummarizer.usage()
+    on_exit(fn -> ClaudeUsage.put(usage) end)
 
-      view |> form("#settings-form", settings: %{session_limit: 101}) |> render_submit()
-      assert has_element?(view, "#session-limit.input-error")
-      assert Finanfluencer.Settings.get().session_limit == limit
+    for path <- [~p"/admin", ~p"/admin/channels", ~p"/admin/queue", ~p"/admin/videos/#{video}"] do
+      ClaudeUsage.put(usage)
+      {:ok, view, _} = live(conn, path)
+      render_async(view)
+      assert has_element?(view, "#claude-usage-percent", "24 %")
+      assert has_element?(view, "#claude-usage-detail", "13 %")
+
+      ClaudeUsage.put(put_in(usage.session.percent, 50))
+      send(view.pid, {:video_changed, nil})
+      render_async(view)
+      assert has_element?(view, "#claude-usage-percent", "50 %")
     end
+  end
+
+  test "changes the usage limit and keeps it", %{conn: conn} do
+    {:ok, view, _} = live(conn, ~p"/admin/queue")
+    view |> form("#settings-form", settings: %{session_limit: 40}) |> render_submit()
+    assert Finanfluencer.Settings.get().session_limit == 40
+    render_async(view)
+    assert has_element?(view, "#claude-usage-detail", "40 %")
+
+    view |> form("#settings-form", settings: %{session_limit: 101}) |> render_submit()
+    assert has_element?(view, "#session-limit.input-error")
+    assert Finanfluencer.Settings.get().session_limit == 40
   end
 
   test "the queue tab counts the pending videos of each influencer", %{conn: conn, video: video} do

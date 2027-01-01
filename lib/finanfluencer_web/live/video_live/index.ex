@@ -2,7 +2,7 @@ defmodule FinanfluencerWeb.VideoLive.Index do
   use FinanfluencerWeb, :live_view
 
   import FinanfluencerWeb.VideoComponents
-  alias Finanfluencer.{ClaudeUsage, Settings, Videos}
+  alias Finanfluencer.Videos
 
   @impl true
   def mount(_params, _session, socket) do
@@ -13,10 +13,8 @@ defmodule FinanfluencerWeb.VideoLive.Index do
      |> assign(
        page_title: "Qué esperan los influencers",
        form: to_form(%{"url" => ""}),
-       error: nil,
-       settings: to_form(Settings.change(Settings.get()))
-     )
-     |> load_usage()}
+       error: nil
+     )}
   end
 
   @impl true
@@ -38,19 +36,6 @@ defmodule FinanfluencerWeb.VideoLive.Index do
     end
   end
 
-  def handle_event("save_settings", %{"settings" => attrs}, %{assigns: %{admin?: true}} = socket) do
-    case Videos.update_settings(attrs) do
-      {:ok, settings} ->
-        {:noreply,
-         socket
-         |> assign(settings: to_form(Settings.change(settings)))
-         |> put_flash(:info, "Límite guardado")}
-
-      {:error, changeset} ->
-        {:noreply, assign(socket, settings: to_form(changeset))}
-    end
-  end
-
   def handle_event("week", %{"index" => index}, socket) do
     week = Date.add(socket.assigns.first_week, 7 * String.to_integer(index))
     {:noreply, push_patch(socket, to: table_path(socket.assigns, week: week), replace: true)}
@@ -58,15 +43,7 @@ defmodule FinanfluencerWeb.VideoLive.Index do
 
   @impl true
   def handle_info({:video_changed, _id}, socket),
-    do: {:noreply, socket |> load_videos() |> load_usage()}
-
-  defp load_usage(%{assigns: %{admin?: false}} = socket), do: socket
-
-  defp load_usage(socket) do
-    assign_async(socket, :usage, fn ->
-      with {:ok, usage} <- ClaudeUsage.get(), do: {:ok, %{usage: usage}}
-    end)
-  end
+    do: {:noreply, socket |> load_videos()}
 
   defp load_videos(%{assigns: %{topic: topic, picked: picked}} = socket) do
     videos = Videos.list_videos()
@@ -244,7 +221,7 @@ defmodule FinanfluencerWeb.VideoLive.Index do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} admin?={@admin?}>
+    <Layouts.app flash={@flash} admin?={@admin?} usage={@usage}>
       <.admin_tabs :if={@admin?} current={:videos} queue={@queue} />
 
       <.form :if={@admin?} for={@form} id="add-video" phx-submit="add">
@@ -266,8 +243,6 @@ defmodule FinanfluencerWeb.VideoLive.Index do
         </div>
         <p :if={@error} id="url-error" class="mt-2 text-sm text-error">{@error}</p>
       </.form>
-
-      <.claude_usage :if={@admin?} usage={@usage} settings={@settings} />
 
       <section :if={@outlook != []} class="contents" aria-labelledby="outlook-heading">
         <h2 id="outlook-heading" class={["text-xl font-bold", @admin? && "mt-10"]}>

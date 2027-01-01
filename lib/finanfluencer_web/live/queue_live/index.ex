@@ -2,18 +2,38 @@ defmodule FinanfluencerWeb.QueueLive.Index do
   use FinanfluencerWeb, :live_view
 
   import FinanfluencerWeb.VideoComponents
-  alias Finanfluencer.Videos
+  alias Finanfluencer.{Settings, Videos}
 
   @impl true
   def mount(_params, _session, socket) do
     if connected?(socket), do: Videos.subscribe()
-    {:ok, socket |> assign(page_title: "Cola de procesamiento") |> load_queue()}
+
+    {:ok,
+     socket
+     |> assign(
+       page_title: "Cola de procesamiento",
+       settings: to_form(Settings.change(Settings.get()))
+     )
+     |> load_queue()}
   end
 
   @impl true
   def handle_event("retry_failed", _params, socket) do
     Videos.retry_failed()
     {:noreply, load_queue(socket)}
+  end
+
+  def handle_event("save_settings", %{"settings" => attrs}, socket) do
+    case Videos.update_settings(attrs) do
+      {:ok, settings} ->
+        {:noreply,
+         socket
+         |> assign(settings: to_form(Settings.change(settings)))
+         |> put_flash(:info, "Límite guardado")}
+
+      {:error, changeset} ->
+        {:noreply, assign(socket, settings: to_form(changeset))}
+    end
   end
 
   def handle_event("resume", _params, socket) do
@@ -53,7 +73,7 @@ defmodule FinanfluencerWeb.QueueLive.Index do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} admin?={@admin?}>
+    <Layouts.app flash={@flash} admin?={@admin?} usage={@usage}>
       <.admin_tabs current={:queue} queue={@queue} />
 
       <div>
@@ -73,10 +93,7 @@ defmodule FinanfluencerWeb.QueueLive.Index do
               <p class="font-semibold">En pausa</p>
               <p>{@pause_reason}</p>
               <p class="mt-1 text-base-content/70">
-                Se reintenta solo cada media hora. El límite se cambia en <.link
-                  navigate={~p"/admin"}
-                  class="link"
-                >Vídeos</.link>.
+                Se reintenta solo cada media hora. El límite se cambia más abajo.
               </p>
             </div>
             <button
@@ -159,6 +176,8 @@ defmodule FinanfluencerWeb.QueueLive.Index do
             </li>
           </ul>
         </section>
+
+        <.limit_form settings={@settings} />
       </div>
     </Layouts.app>
     """
