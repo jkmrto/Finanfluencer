@@ -18,6 +18,17 @@ defmodule FinanfluencerWeb.AdminTest do
     assert has_element?(view, "#admin-link")
   end
 
+  test "visitors keep the summary while the video is done again", %{conn: conn, video: video} do
+    Videos.process(video.id)
+    {:ok, view, _} = live(conn, ~p"/videos/#{video}")
+
+    video.id |> Videos.get_video!() |> Videos.retry_video()
+    assert Videos.get_video!(video.id).status == :queued
+    _ = :sys.get_state(view.pid)
+    assert has_element?(view, "#topics-heading")
+    refute has_element?(view, "[role=status]")
+  end
+
   test "public visitors can read a finished video but not change it", %{conn: conn, video: video} do
     assert_raise Ecto.NoResultsError, fn -> live(conn, ~p"/videos/#{video}") end
 

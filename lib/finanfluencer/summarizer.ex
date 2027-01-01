@@ -1,7 +1,7 @@
 defmodule Finanfluencer.Summarizer do
   @moduledoc "Summarizes a transcript with Claude Code, using the local subscription login."
 
-  alias Finanfluencer.{ClaudeUsage, TmpDir}
+  alias Finanfluencer.{ChildEnv, ClaudeUsage, TmpDir}
 
   @timeout_seconds "300"
   @stances ["bullish", "bearish", "neutral", "not_stated"]
@@ -123,7 +123,7 @@ defmodule Finanfluencer.Summarizer do
         "sh",
         ["-c", ~s(exec timeout #{@timeout_seconds} claude "$@" < input.txt), "sh" | args],
         cd: dir,
-        env: [{"ANTHROPIC_API_KEY", nil}]
+        env: ChildEnv.only(["CLAUDE_CODE_OAUTH_TOKEN"])
       )
 
     events =
