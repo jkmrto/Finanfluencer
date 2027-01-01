@@ -1,4 +1,4 @@
-FROM elixir:1.19.5-otp-28-slim AS build
+FROM elixir:1.20.4-otp-29-slim AS build
 
 WORKDIR /app
 ENV MIX_ENV=prod
@@ -16,7 +16,7 @@ COPY priv priv
 COPY assets assets
 RUN mix assets.deploy && mix release
 
-FROM elixir:1.19.5-otp-28-slim
+FROM elixir:1.20.4-otp-29-slim
 
 WORKDIR /app
 
