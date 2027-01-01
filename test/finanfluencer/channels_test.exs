@@ -91,6 +91,15 @@ defmodule Finanfluencer.ChannelsTest do
     assert Videos.paused?()
   end
 
+  test "an old limit does not show the queue as paused once it runs again" do
+    {:ok, video} = Videos.add_video("https://youtu.be/ratelimited")
+    Videos.process(video.id)
+    assert {:paused, 1} = Videos.queue_state()
+
+    Videos.clear_pause()
+    assert {:busy, 1} = Videos.queue_state()
+  end
+
   test "new uploads go before older videos in the queue" do
     add = fn id, at ->
       Repo.insert!(%Videos.Video{youtube_id: id, status: :queued, inserted_at: at}).id
