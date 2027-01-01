@@ -9,7 +9,7 @@ defmodule FinanfluencerWeb.VideoLiveTest do
   test "rejects a URL that is not a YouTube video", %{conn: conn} do
     {:ok, view, _} = live(conn, ~p"/admin")
     html = view |> form("#add-video", url: "https://example.com") |> render_submit()
-    assert html =~ "not a YouTube video URL"
+    assert html =~ "no es un enlace a un vídeo de YouTube"
     assert Videos.list_videos() == []
   end
 
@@ -19,7 +19,7 @@ defmodule FinanfluencerWeb.VideoLiveTest do
     {:ok, show, html} =
       view |> form("#add-video", url: @url) |> render_submit() |> follow_redirect(conn)
 
-    assert html =~ "Waiting in the queue"
+    assert html =~ "En la cola"
 
     [video] = Videos.list_videos()
     Videos.process(video.id)
@@ -28,9 +28,9 @@ defmodule FinanfluencerWeb.VideoLiveTest do
     assert html =~ "The speaker expects gold to rise."
     assert html =~ "1:05"
     assert html =~ "1:00:05"
-    assert html =~ "bearish"
-    assert html =~ "bullish"
-    assert html =~ "Guest: Eva Guest"
+    assert html =~ "bajista"
+    assert html =~ "alcista"
+    assert html =~ "Invitado: Eva Guest"
   end
 
   test "saves the transcript and reuses it when summarizing again" do
@@ -98,7 +98,8 @@ defmodule FinanfluencerWeb.VideoLiveTest do
     refute row.(1) =~ "Ana old gold"
     assert row.(2) =~ "Bob stocks"
     assert row.(2) =~ "Sin opinión"
-    assert row.(2) =~ "sin indicar"
+    refute row.(2) =~ "Largo"
+    assert has_element?(live, "#consensus")
     assert row.(1) =~ "20 dic 2026"
     assert row.(1) =~ "bajista"
   end
@@ -216,7 +217,7 @@ defmodule FinanfluencerWeb.VideoLiveTest do
     assert html =~ "Up 10%."
 
     {:ok, _, html} = live(conn, ~p"/admin?#{[topic: "S&P 500"]}")
-    assert html =~ "No video with a view on"
+    assert html =~ "Todavía ningún vídeo opina sobre"
     refute html =~ "Gold in 2027"
   end
 
@@ -226,10 +227,10 @@ defmodule FinanfluencerWeb.VideoLiveTest do
 
     {:ok, view, html} = live(conn, ~p"/admin/videos/#{video}")
     assert html =~ "This video has no captions."
-    assert view |> element("button", "Try again") |> render_click() =~ "Waiting in the queue"
+    assert view |> element("button", "Reintentar") |> render_click() =~ "En la cola"
 
     Videos.process(video.id)
-    view |> element("button", "Delete") |> render_click()
+    view |> element("button", "Borrar") |> render_click()
     assert_redirect(view, ~p"/admin")
     assert Videos.list_videos() == []
   end
@@ -278,5 +279,28 @@ defmodule FinanfluencerWeb.VideoLiveTest do
              |> LazyHTML.from_fragment()
              |> LazyHTML.query("[role=tooltip]")
              |> Enum.to_list()
+  end
+
+  test "counts the recent opinions on each asset" do
+    view = fn short, long -> %{name: "Gold", short_term: short, long_term: long} end
+    recent = %Videos.Video{id: 1, published_on: ~D[2026-12-28]}
+    old = %Videos.Video{id: 2, published_on: ~D[2026-11-01]}
+
+    html =
+      render_component(&FinanfluencerWeb.VideoComponents.consensus/1,
+        outlook: [
+          {"Ana", %{"Gold" => {recent, view.(:bullish, :not_stated)}}},
+          {"Bob", %{"Gold" => {recent, view.(:bullish, :not_stated)}}},
+          {"Eva", %{"Gold" => {recent, view.(:bearish, :not_stated)}}},
+          {"Old", %{"Gold" => {old, view.(:neutral, :bullish)}}}
+        ],
+        topics: ["Gold", "Bitcoin"],
+        date: ~D[2026-12-29]
+      )
+      |> LazyHTML.from_fragment()
+
+    titles = html |> LazyHTML.query("#consensus-Gold [title]") |> LazyHTML.attribute("title")
+    assert titles == ["2 alcista", "1 bajista"]
+    assert html |> LazyHTML.query("#consensus-Bitcoin") |> LazyHTML.text() =~ "Sin opiniones"
   end
 end

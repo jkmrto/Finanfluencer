@@ -174,6 +174,12 @@ defmodule FinanfluencerWeb.VideoLive.Index do
     end)
   end
 
+  defp outlook_hint do
+    "Corto: los 3 meses siguientes al vídeo. Largo: a partir de ahí. Las opiniones de más de " <>
+      "4 semanas aparecen atenuadas y no cuentan en el resumen por activo. Pulsa una opinión " <>
+      "para abrir su vídeo, o un nombre para ver cómo ha cambiado."
+  end
+
   attr :first, Date, required: true
   attr :last, Date, required: true
   attr :week, Date, required: true
@@ -247,7 +253,7 @@ defmodule FinanfluencerWeb.VideoLive.Index do
       <.admin_tabs :if={@admin?} current={:videos} />
 
       <.form :if={@admin?} for={@form} id="add-video" phx-submit="add">
-        <label for="url" class="mb-2 block font-semibold">Summarize a YouTube video</label>
+        <label for="url" class="mb-2 block font-semibold">Resumir un vídeo de YouTube</label>
         <div class="flex flex-col gap-2 sm:flex-row">
           <input
             type="text"
@@ -261,24 +267,23 @@ defmodule FinanfluencerWeb.VideoLive.Index do
             aria-describedby={@error && "url-error"}
             class={["input w-full sm:flex-1", @error && "input-error"]}
           />
-          <button class="btn btn-primary" phx-disable-with="Adding...">Summarize</button>
+          <button class="btn btn-primary" phx-disable-with="Añadiendo...">Resumir</button>
         </div>
         <p :if={@error} id="url-error" class="mt-2 text-sm text-error">{@error}</p>
       </.form>
 
       <.queue :if={@admin?} counts={@counts} paused?={@paused?} usage={@usage} settings={@settings} />
 
-      <section :if={@outlook != []} lang="es" class="contents" aria-labelledby="outlook-heading">
+      <section :if={@outlook != []} class="contents" aria-labelledby="outlook-heading">
         <h2 id="outlook-heading" class={["text-xl font-bold", @admin? && "mt-10"]}>
           {if @picked && @week != @last_week, do: "Qué esperaban", else: "Qué esperan"}
         </h2>
-        <p class="mt-1 text-sm text-base-content/70">
-          La opinión más reciente de cada influencer. Corto: los 3 meses siguientes al vídeo.
-          Largo: a partir de ahí.
-          Las opiniones de más de 4 semanas aparecen atenuadas. Pulsa una opinión para abrir su vídeo,
-          o un nombre para ver cómo ha cambiado.
+        <p class="relative mt-1 text-sm text-base-content/70">
+          La última opinión de cada influencer sobre cada activo.
+          <.hint id="outlook-hint" text={outlook_hint()} class="left-0 w-80 max-w-full" />
         </p>
         <.week_line first={@first_week} last={@last_week} week={@week} />
+        <.consensus outlook={@rows} topics={topics_with_views(@outlook)} date={@date} />
         <.outlook_table outlook={@rows} topics={topics_with_views(@outlook)} date={@date} />
         <p class="mt-4 text-sm text-base-content/70">
           Resúmenes hechos con IA a partir de vídeos públicos de YouTube. Pueden contener errores
@@ -293,9 +298,13 @@ defmodule FinanfluencerWeb.VideoLive.Index do
 
   defp video_list(assigns) do
     ~H"""
-    <nav class="mt-10 flex flex-wrap gap-2" aria-label="Filter by topic">
+    <nav class="mt-10 flex flex-wrap gap-2" aria-label="Filtrar por activo">
       <.link
-        :for={{label, topic} <- [{"All videos", nil} | Enum.map(Videos.topics(), &{&1, &1})]}
+        :for={
+          {label, topic} <- [
+            {"Todos los vídeos", nil} | Enum.map(Videos.topics(), &{spanish_topic(&1), &1})
+          ]
+        }
         patch={table_path(assigns, topic: topic)}
         aria-current={topic == @topic && "page"}
         class={["btn btn-sm", if(topic == @topic, do: "btn-neutral", else: "btn-ghost")]}
@@ -305,16 +314,16 @@ defmodule FinanfluencerWeb.VideoLive.Index do
     </nav>
 
     <p :if={@picked} id="week-filter" class="mt-4 text-sm">
-      Videos from the week of {Calendar.strftime(@picked, "%-d %b %Y")}.
-      <.link patch={table_path(assigns, week: nil)} class="link">Show all weeks</.link>
+      Vídeos de la semana del {spanish_date(@picked)}.
+      <.link patch={table_path(assigns, week: nil)} class="link">Ver todas las semanas</.link>
     </p>
 
     <p :if={@entries == []} class="mt-8 text-base-content/70">
       {cond do
-        @topic && @picked -> "No video with a view on #{@topic} that week."
-        @topic -> "No video with a view on #{@topic} yet."
-        @picked -> "No videos that week."
-        true -> "No videos yet. Paste a link above to get the first summary."
+        @topic && @picked -> "Ningún vídeo de esa semana opina sobre #{spanish_topic(@topic)}."
+        @topic -> "Todavía ningún vídeo opina sobre #{spanish_topic(@topic)}."
+        @picked -> "No hay vídeos esa semana."
+        true -> "Todavía no hay vídeos. Pega un enlace arriba para tener el primer resumen."
       end}
     </p>
 
@@ -343,7 +352,7 @@ defmodule FinanfluencerWeb.VideoLive.Index do
               <p class="line-clamp-2 text-sm">{video.summary}</p>
               <div class="flex flex-wrap gap-x-6 gap-y-2 pt-1">
                 <div :for={topic <- video.topics} class="flex items-center gap-2">
-                  <span class="text-xs font-semibold whitespace-nowrap">{topic.name}</span>
+                  <span class="text-xs font-semibold whitespace-nowrap">{spanish_topic(topic.name)}</span>
                   <.stances topic={topic} />
                 </div>
               </div>

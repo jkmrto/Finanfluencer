@@ -22,7 +22,7 @@ defmodule Finanfluencer.Channels.Importer do
     rescue
       error ->
         Logger.error(Exception.format(:error, error, __STACKTRACE__))
-        Channels.fail(id, "Unexpected error. See the server log.")
+        Channels.fail(id, "Error inesperado. Mira el registro del servidor.")
     end
 
     {:noreply, state}

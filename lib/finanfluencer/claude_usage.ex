@@ -20,13 +20,13 @@ defmodule Finanfluencer.ClaudeUsage do
 
     case get() do
       {:ok, %{session: %{percent: percent}}} when percent >= limit ->
-        {:error, "Usage limit for videos reached: #{percent}% of the 5-hour window."}
+        {:error, "Límite de uso para vídeos alcanzado: #{percent} % de la sesión de 5 horas."}
 
       {:ok, _usage} ->
         :ok
 
       {:error, message} ->
-        {:error, "Usage limit could not be checked. #{message}"}
+        {:error, "Límite de uso sin comprobar. #{message}"}
     end
   end
 

@@ -57,7 +57,7 @@ defmodule Finanfluencer.Videos.Worker do
       rescue
         error ->
           Logger.error(Exception.format(:error, error, __STACKTRACE__))
-          Videos.fail(id, "Unexpected error. See the server log.")
+          Videos.fail(id, "Error inesperado. Mira el registro del servidor.")
       end
 
     if result == :paused do

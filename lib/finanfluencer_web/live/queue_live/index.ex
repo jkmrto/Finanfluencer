@@ -41,7 +41,7 @@ defmodule FinanfluencerWeb.QueueLive.Index do
     <Layouts.app flash={@flash} admin?={@admin?}>
       <.admin_tabs current={:queue} />
 
-      <div lang="es">
+      <div>
         <h1 class="text-xl font-bold">Cola de procesamiento</h1>
 
         <p :if={@total == 0} id="queue-empty" class="mt-2 text-base-content/70">

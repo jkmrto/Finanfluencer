@@ -85,7 +85,7 @@ defmodule FinanfluencerWeb.InfluencerLive do
 
     ~H"""
     <Layouts.app flash={@flash}>
-      <div lang="es">
+      <div>
         <.link navigate={~p"/"} class="link text-sm">Todos los influencers</.link>
         <h1 class="mt-4 text-2xl font-bold leading-tight text-balance">{@channel}</h1>
 
@@ -143,7 +143,7 @@ defmodule FinanfluencerWeb.InfluencerLive do
               >
                 <h3 class="font-semibold">{spanish_topic(topic)}</h3>
                 <%= if entry = @views[topic] do %>
-                  <.stances topic={entry.topic} lang="es" />
+                  <.stances topic={entry.topic} />
                   <.link navigate={~p"/videos/#{entry.video}"} class="block text-sm hover:underline">
                     {entry.topic.headline || entry.topic.view}
                   </.link>
@@ -180,7 +180,7 @@ defmodule FinanfluencerWeb.InfluencerLive do
                     class="absolute text-base-content/70"
                     style={"top: #{top(lane, stance) - 8}px"}
                   >
-                    {stance_text(stance, "es", @topic)}
+                    {stance_text(stance, @topic)}
                   </span>
                 </div>
               </div>
@@ -202,7 +202,7 @@ defmodule FinanfluencerWeb.InfluencerLive do
                     <%= for {entry, x} <- @positions, stance = Map.fetch!(entry.topic, horizon), stance != :not_stated do %>
                       <.link
                         navigate={~p"/videos/#{entry.video}"}
-                        aria-label={"#{label}, #{spanish_date(entry.video.published_on)}: #{stance_text(stance, "es", @topic)}. #{entry.topic.headline}"}
+                        aria-label={"#{label}, #{spanish_date(entry.video.published_on)}: #{stance_text(stance, @topic)}. #{entry.topic.headline}"}
                         class="peer absolute z-10 flex size-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full hover:bg-base-content/10"
                         style={"left: #{x}%; top: #{top(lane, stance)}px"}
                         data-stance={stance}
@@ -213,7 +213,6 @@ defmodule FinanfluencerWeb.InfluencerLive do
                         <span class="font-semibold">
                           {spanish_date(entry.video.published_on)} · {label}: {stance_text(
                             stance,
-                            "es",
                             @topic
                           )}
                         </span>
@@ -245,16 +244,15 @@ defmodule FinanfluencerWeb.InfluencerLive do
                 </span>
                 <span class="space-y-1.5">
                   <span class="block group-hover:underline">{entry.topic.headline || entry.topic.view}</span>
-                  <.stances topic={entry.topic} lang="es" />
+                  <.stances topic={entry.topic} />
                   <span
                     :for={{horizon, from, to} <- entry.changes}
                     class="block text-sm font-semibold"
                   >
                     Cambio a {if horizon == :short_term, do: "corto", else: "largo"} plazo: de {stance_text(
                       from,
-                      "es",
                       @topic
-                    )} a {stance_text(to, "es", @topic)}
+                    )} a {stance_text(to, @topic)}
                   </span>
                 </span>
               </.link>

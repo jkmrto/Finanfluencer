@@ -54,7 +54,6 @@ defmodule FinanfluencerWeb.Layouts do
             id="logout"
             href={~p"/admin/logout"}
             method="delete"
-            lang="es"
             aria-label="Cerrar sesión"
             title="Cerrar sesión"
             class="group btn btn-ghost btn-sm transition-colors hover:border-error/30 hover:bg-error/10 hover:text-error max-sm:btn-square"
@@ -97,7 +96,7 @@ defmodule FinanfluencerWeb.Layouts do
       <.flash
         id="client-error"
         kind={:error}
-        title="We can't find the internet"
+        title="No hay conexión"
         phx-disconnected={
           show(".phx-client-error #client-error")
           |> JS.remove_attribute("hidden", to: ".phx-client-error #client-error")
@@ -105,14 +104,14 @@ defmodule FinanfluencerWeb.Layouts do
         phx-connected={hide("#client-error") |> JS.set_attribute({"hidden", ""})}
         hidden
       >
-        Attempting to reconnect
+        Intentando reconectar
         <.icon name="hero-arrow-path" class="ml-1 size-3 motion-safe:animate-spin" />
       </.flash>
 
       <.flash
         id="server-error"
         kind={:error}
-        title="Something went wrong!"
+        title="Algo ha fallado"
         phx-disconnected={
           show(".phx-server-error #server-error")
           |> JS.remove_attribute("hidden", to: ".phx-server-error #server-error")
@@ -120,7 +119,7 @@ defmodule FinanfluencerWeb.Layouts do
         phx-connected={hide("#server-error") |> JS.set_attribute({"hidden", ""})}
         hidden
       >
-        Attempting to reconnect
+        Intentando reconectar
         <.icon name="hero-arrow-path" class="ml-1 size-3 motion-safe:animate-spin" />
       </.flash>
     </div>

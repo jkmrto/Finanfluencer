@@ -8,7 +8,6 @@ defmodule FinanfluencerWeb.SessionHTML do
         for={%{}}
         id="login"
         action={~p"/admin/login"}
-        lang="es"
         class="mx-auto mt-8 max-w-sm space-y-4"
       >
         <h1 class="text-xl font-bold">Entrar</h1>

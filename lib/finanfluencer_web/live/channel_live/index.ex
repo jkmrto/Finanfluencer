@@ -94,7 +94,7 @@ defmodule FinanfluencerWeb.ChannelLive.Index do
     <Layouts.app flash={@flash} admin?={@admin?}>
       <.admin_tabs current={:channels} />
 
-      <div lang="es">
+      <div>
         <form id="add-channel" phx-submit="add">
           <label for="channel-url" class="mb-2 block font-semibold">Seguir un canal de YouTube</label>
           <div class="flex flex-col gap-2 sm:flex-row">

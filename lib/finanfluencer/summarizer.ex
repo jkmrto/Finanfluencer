@@ -10,7 +10,7 @@ defmodule Finanfluencer.Summarizer do
   Stdin contains the title, channel, description and transcript of a YouTube video.
   Write a 2-3 sentence summary and the 5 most important points, most important first.
 
-  - Always write in English, whatever the language of the video. Only `headline` is in Spanish.
+  - Always write in the Spanish of Spain, whatever the language of the video, in every text field.
   - Be specific: keep the figures, names, assets and reasoning the speaker gives.
   - Attribute opinions and predictions to the speaker; do not present them as facts.
   - Skip sponsors, greetings and calls to subscribe.
@@ -43,7 +43,7 @@ defmodule Finanfluencer.Summarizer do
   describe only the host's, and `view` says which part comes from someone else. Never blend the
   host's view with a guest's: use the host's if they give a clear one, otherwise the guest's.
 
-  - `headline`: in Spanish, at most 12 words, what the speaker expects and the main reason, in
+  - `headline`: at most 12 words, what the speaker expects and the main reason, in
     plain words for a reader who knows nothing about technical analysis. Never mention moving
     averages, supports, resistances, gamma, option expiries, Fibonacci, overbought or similar
     jargon: say what it means instead. Give a price only as a place it could go to. For example
@@ -83,7 +83,7 @@ defmodule Finanfluencer.Summarizer do
       {events, _status} = run_claude(dir, ["Reply with: ok", "--model", "haiku"])
 
       case ClaudeUsage.from_events(events) do
-        nil -> {:error, "Claude did not report its usage."}
+        nil -> {:error, "Claude no ha indicado su uso."}
         usage -> {:ok, usage}
       end
     end)
@@ -101,10 +101,10 @@ defmodule Finanfluencer.Summarizer do
         {:error, "Claude: #{message}"}
 
       _ when status == 124 ->
-        {:error, "Claude took too long to respond."}
+        {:error, "Claude ha tardado demasiado en responder."}
 
       _ ->
-        {:error, "Claude failed with exit code #{status}."}
+        {:error, "Claude ha fallado con el código #{status}."}
     end
   end
 

@@ -8,7 +8,7 @@ defmodule FinanfluencerWeb.VideoComponents do
   def meta(assigns) do
     ~H"""
     <p class="text-sm text-base-content/70">
-      {[@video.channel, date(@video.published_on), @video.duration && clock(@video.duration)]
+      {[@video.channel, spanish_date(@video.published_on), @video.duration && clock(@video.duration)]
       |> Enum.reject(&is_nil/1)
       |> Enum.join(" · ")}
     </p>
@@ -19,38 +19,33 @@ defmodule FinanfluencerWeb.VideoComponents do
 
   def status(assigns) do
     ~H"""
-    <p :if={@video.status == :queued} class="text-sm text-base-content/70">Waiting in the queue</p>
+    <p :if={@video.status == :queued} class="text-sm text-base-content/70">En la cola</p>
     <p :if={@video.status == :processing} class="flex items-center gap-2 text-sm">
       <span class="loading loading-spinner loading-xs"></span>
-      {if @video.duration, do: "Writing the summary", else: "Getting the captions"}
+      {if @video.duration, do: "Escribiendo el resumen", else: "Obteniendo los subtítulos"}
     </p>
     <p :if={@video.status == :failed} class="text-sm break-words text-error">{@video.error}</p>
     """
   end
 
   attr :topic, :map, required: true
-  attr :lang, :string, default: "en", values: ~w(en es)
 
+  @doc "The periods for which the speaker gives an opinion."
   def stances(assigns) do
     ~H"""
     <span class="flex flex-wrap gap-1.5">
       <.stance
-        :if={@topic.short_term}
-        label={if @lang == "es", do: "Corto", else: "Short"}
-        value={@topic.short_term}
-        lang={@lang}
-        topic={@topic.name}
-      />
-      <.stance
-        :if={@topic.long_term}
-        label={if @lang == "es", do: "Largo", else: "Long"}
-        value={@topic.long_term}
-        lang={@lang}
+        :for={{label, period} <- periods()}
+        :if={Map.fetch!(@topic, period) not in [nil, :not_stated]}
+        label={label}
+        value={Map.fetch!(@topic, period)}
         topic={@topic.name}
       />
     </span>
     """
   end
+
+  defp periods, do: [{"Corto", :short_term}, {"Largo", :long_term}]
 
   defp stance(assigns) do
     ~H"""
@@ -58,31 +53,91 @@ defmodule FinanfluencerWeb.VideoComponents do
       "inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold whitespace-nowrap",
       @value == :bullish && "bg-success/15 text-emerald-800 dark:text-emerald-300",
       @value == :bearish && "bg-error/15 text-red-800 dark:text-red-300",
-      @value == :neutral && "bg-base-200 text-base-content/80",
-      @value == :not_stated && "font-normal text-base-content/70"
+      @value == :neutral && "bg-base-200 text-base-content/80"
     ]}>
-      {@label}: <.icon :if={@value != :not_stated} name={stance_icon(@value)} class="size-3" />
-      {stance_text(@value, @lang, @topic)}
+      {@label}: <.icon name={stance_icon(@value)} class="size-3" />
+      {stance_text(@value, @topic)}
     </span>
     """
   end
 
   @doc "The dollar is strong or weak and liquidity rises or falls. The rest is bullish or bearish."
-  def stance_text(value, lang, topic)
-  def stance_text(:bullish, "en", "Dollar"), do: "stronger"
-  def stance_text(:bearish, "en", "Dollar"), do: "weaker"
-  def stance_text(:bullish, "es", "Dollar"), do: "fuerte"
-  def stance_text(:bearish, "es", "Dollar"), do: "débil"
-  def stance_text(:bullish, "en", "Liquidity"), do: "rising"
-  def stance_text(:bearish, "en", "Liquidity"), do: "falling"
-  def stance_text(:bullish, "es", "Liquidity"), do: "sube"
-  def stance_text(:bearish, "es", "Liquidity"), do: "baja"
-  def stance_text(:not_stated, "en", _), do: "not stated"
-  def stance_text(value, "en", _), do: value
-  def stance_text(:bullish, "es", _), do: "alcista"
-  def stance_text(:bearish, "es", _), do: "bajista"
-  def stance_text(:neutral, "es", _), do: "neutral"
-  def stance_text(:not_stated, "es", _), do: "sin indicar"
+  def stance_text(value, topic)
+  def stance_text(:bullish, "Dollar"), do: "fuerte"
+  def stance_text(:bearish, "Dollar"), do: "débil"
+  def stance_text(:bullish, "Liquidity"), do: "sube"
+  def stance_text(:bearish, "Liquidity"), do: "baja"
+  def stance_text(:bullish, _), do: "alcista"
+  def stance_text(:bearish, _), do: "bajista"
+  def stance_text(:neutral, _), do: "neutral"
+
+  attr :outlook, :list, required: true
+  attr :topics, :list, required: true
+  attr :date, Date, required: true
+
+  @doc "How many influencers expect each thing from each asset, leaving out old opinions."
+  def consensus(assigns) do
+    ~H"""
+    <dl
+      id="consensus"
+      class="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-base-300 bg-base-300 sm:grid-cols-3 lg:grid-cols-6"
+    >
+      <div :for={topic <- @topics} id={"consensus-#{topic}"} class="bg-base-100 p-3">
+        <dt class="font-semibold">{spanish_topic(topic)}</dt>
+        <dd
+          :for={{label, period} <- periods()}
+          :if={counts = consensus_counts(@outlook, topic, period, @date)}
+          class="mt-2 text-xs"
+        >
+          <div class="flex flex-wrap items-center justify-between gap-x-2">
+            <span class="text-base-content/70">{label}</span>
+            <span class="flex gap-2 font-semibold tabular-nums">
+              <span
+                :for={{stance, count} <- counts}
+                class="inline-flex items-center gap-0.5"
+                title={"#{count} #{stance_text(stance, topic)}"}
+              >
+                <.icon name={stance_icon(stance)} class="size-3.5" />{count}
+                <span class="sr-only">{stance_text(stance, topic)}</span>
+              </span>
+            </span>
+          </div>
+          <div class="mt-1 flex h-2 gap-0.5" aria-hidden="true">
+            <span
+              :for={{stance, count} <- counts}
+              class={["rounded-xs", stance_fill(stance)]}
+              style={"flex-grow: #{count}"}
+            ></span>
+          </div>
+        </dd>
+        <dd
+          :if={Enum.all?(periods(), fn {_, p} -> !consensus_counts(@outlook, topic, p, @date) end)}
+          class="mt-2 text-xs text-base-content/70"
+        >
+          Sin opiniones recientes
+        </dd>
+      </div>
+    </dl>
+    """
+  end
+
+  # The stances with at least one opinion, or nil when nobody has a recent one.
+  defp consensus_counts(outlook, topic, period, date) do
+    counts =
+      for(
+        {_channel, %{^topic => {video, view}}} <- outlook,
+        not old?(video, date),
+        do: Map.fetch!(view, period)
+      )
+      |> Enum.frequencies()
+
+    counts = for stance <- [:bullish, :neutral, :bearish], n = counts[stance], do: {stance, n}
+    if counts != [], do: counts
+  end
+
+  defp stance_fill(:bullish), do: "bg-emerald-600 dark:bg-emerald-400"
+  defp stance_fill(:bearish), do: "bg-red-600 dark:bg-red-400"
+  defp stance_fill(:neutral), do: "bg-base-content/35"
 
   attr :outlook, :list, required: true
   attr :topics, :list, required: true
@@ -133,7 +188,7 @@ defmodule FinanfluencerWeb.VideoComponents do
                     data-old={old?(video, @date)}
                   >
                     <div class="[&>*]:flex-col [&>*]:items-start">
-                      <.stances topic={topic} lang="es" />
+                      <.stances topic={topic} />
                     </div>
                     <span class="line-clamp-6 group-hover:underline">
                       {topic.headline || topic.view}
@@ -157,13 +212,14 @@ defmodule FinanfluencerWeb.VideoComponents do
 
   attr :id, :string, required: true
   attr :text, :string, required: true
+  attr :class, :string, default: "right-2 w-64", doc: "the position and width of the text"
 
-  defp hint(assigns) do
+  def hint(assigns) do
     ~H"""
     <span class="group/hint">
       <button
         type="button"
-        aria-label="Qué significa"
+        aria-label="Más información"
         aria-describedby={@id}
         class="cursor-help rounded-full p-1 align-middle text-base-content/70 hover:text-base-content"
       >
@@ -172,7 +228,10 @@ defmodule FinanfluencerWeb.VideoComponents do
       <span
         id={@id}
         role="tooltip"
-        class="invisible absolute top-full right-2 w-64 rounded-lg border border-base-300 bg-base-100 p-3 text-sm font-normal opacity-0 shadow-lg transition-opacity group-focus-within/hint:visible group-focus-within/hint:opacity-100 group-hover/hint:visible group-hover/hint:opacity-100"
+        class={[
+          "invisible absolute top-full z-40 rounded-lg border border-base-300 bg-base-100 p-3 text-sm font-normal text-base-content opacity-0 shadow-lg transition-opacity group-focus-within/hint:visible group-focus-within/hint:opacity-100 group-hover/hint:visible group-hover/hint:opacity-100",
+          @class
+        ]}
       >
         {@text}
       </span>
@@ -191,7 +250,7 @@ defmodule FinanfluencerWeb.VideoComponents do
       target="_blank"
       rel="noopener"
       class="link link-primary text-sm font-medium tabular-nums"
-      aria-label={"Play from #{clock(@seconds)}"}
+      aria-label={"Reproducir desde #{clock(@seconds)}"}
     >{clock(@seconds)}</a>
     """
   end
@@ -206,9 +265,6 @@ defmodule FinanfluencerWeb.VideoComponents do
   end
 
   defp pad(number), do: number |> to_string() |> String.pad_leading(2, "0")
-
-  defp date(nil), do: nil
-  defp date(date), do: Calendar.strftime(date, "%-d %b %Y")
 
   @spanish_months ~w(ene feb mar abr may jun jul ago sept oct nov dic)
 
@@ -257,7 +313,7 @@ defmodule FinanfluencerWeb.VideoComponents do
     assigns = assign(assigns, pending: Enum.sum(pending), failed: Map.get(counts, :failed, 0))
 
     ~H"""
-    <div id="queue" lang="es" role="status" class="mt-4 text-sm">
+    <div id="queue" role="status" class="mt-4 text-sm">
       <p :if={@pending > 0} class="flex items-center gap-2 font-semibold">
         <span :if={not @paused?} class="loading loading-spinner loading-xs"></span>
         {if @pending == 1,
@@ -284,7 +340,7 @@ defmodule FinanfluencerWeb.VideoComponents do
       </button>
     </div>
 
-    <section id="claude-usage" lang="es" class="mt-6 max-w-xl text-sm">
+    <section id="claude-usage" class="mt-6 max-w-xl text-sm">
       <h2 class="font-semibold">Uso de tu plan de Claude</h2>
       <.async_result :let={usage} assign={@usage}>
         <:loading>
@@ -362,7 +418,6 @@ defmodule FinanfluencerWeb.VideoComponents do
     ~H"""
     <nav
       class="mb-8 flex gap-4 overflow-x-auto border-b whitespace-nowrap sm:gap-6 border-base-300"
-      lang="es"
       aria-label="Administración"
     >
       <.link

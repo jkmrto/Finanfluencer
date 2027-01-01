@@ -8,7 +8,7 @@ defmodule Finanfluencer.Videos do
   @pubsub Finanfluencer.PubSub
 
   # Usage limits, a missing Claude login and YouTube blocks affect every video, not just one.
-  @temporary ~r"hit your .*limit|usage limit|overloaded|/login|authenticat|Error 429|Too Many Req|rate limiting|not a bot"i
+  @temporary ~r"hit your .*limit|usage limit|límite de uso|overloaded|/login|authenticat|Error 429|Too Many Req|limitando las peticiones|not a bot"iu
 
   def topics, do: Application.fetch_env!(:finanfluencer, :topics)
 
@@ -82,7 +82,9 @@ defmodule Finanfluencer.Videos do
     since = DateTime.add(DateTime.utc_now(), -3, :day)
 
     from(v in Video,
-      where: v.status == :failed and v.inserted_at > ^since and like(v.error, "%captions%")
+      where:
+        v.status == :failed and v.inserted_at > ^since and
+          (like(v.error, "%subtítulos%") or like(v.error, "%captions%"))
     )
     |> Repo.all()
     |> Enum.each(&retry_video/1)

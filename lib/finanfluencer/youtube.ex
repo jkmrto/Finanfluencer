@@ -9,7 +9,7 @@ defmodule Finanfluencer.YouTube do
   def video_id(url) do
     case Regex.run(@url, String.trim(url)) do
       [_, id] -> {:ok, id}
-      nil -> {:error, "That is not a YouTube video URL."}
+      nil -> {:error, "Eso no es un enlace a un vídeo de YouTube."}
     end
   end
 
@@ -117,11 +117,15 @@ defmodule Finanfluencer.YouTube do
              ["--sub-langs", lang, "--sub-format", "json3", "-o", "captions"],
          :ok <- yt_dlp(args, dir) do
       case Path.wildcard(Path.join(dir, "captions*.json3")) do
-        [file | _] -> {:ok, file |> File.read!() |> JSON.decode!() |> to_text()}
-        [] -> {:error, "YouTube did not return the captions. It may be rate limiting."}
+        [file | _] ->
+          {:ok, file |> File.read!() |> JSON.decode!() |> to_text()}
+
+        [] ->
+          {:error,
+           "YouTube no ha devuelto los subtítulos. Puede que esté limitando las peticiones."}
       end
     else
-      nil -> {:error, "YouTube does not offer the original captions of this video."}
+      nil -> {:error, "YouTube no ofrece los subtítulos originales de este vídeo."}
       error -> error
     end
   end
@@ -185,7 +189,7 @@ defmodule Finanfluencer.YouTube do
 
     case System.cmd("timeout", command, cd: dir, stderr_to_stdout: true) do
       {_, 0} -> :ok
-      {_, 124} -> {:error, "YouTube took too long to respond."}
+      {_, 124} -> {:error, "YouTube ha tardado demasiado en responder."}
       {output, _} -> {:error, "yt-dlp: " <> last_line(output)}
     end
   end

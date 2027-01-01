@@ -23,7 +23,7 @@ defmodule FinanfluencerWeb.AdminTest do
 
     Videos.process(video.id)
     {:ok, view, _} = live(conn, ~p"/videos/#{video}")
-    refute has_element?(view, "button", "Delete")
+    refute has_element?(view, "button", "Borrar")
 
     Process.flag(:trap_exit, true)
     catch_exit(render_click(view, "delete", %{}))
