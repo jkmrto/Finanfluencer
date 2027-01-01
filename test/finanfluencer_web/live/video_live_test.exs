@@ -242,7 +242,7 @@ defmodule FinanfluencerWeb.VideoLiveTest do
     assert Videos.get_video(id).status == :done
   end
 
-  test "says whether the dollar will be strong and explains the column" do
+  test "describes the dollar and liquidity in their own words and explains the columns" do
     topic = %{
       name: "Dollar",
       short_term: :bullish,
@@ -255,17 +255,22 @@ defmodule FinanfluencerWeb.VideoLiveTest do
 
     html =
       render_component(&FinanfluencerWeb.VideoComponents.outlook_table/1,
-        outlook: [{"Ana", %{"Dollar" => {video, topic}}}],
-        topics: ["Gold", "Dollar"],
+        outlook: [
+          {"Ana",
+           %{"Dollar" => {video, topic}, "Liquidity" => {video, %{topic | name: "Liquidity"}}}}
+        ],
+        topics: ["Gold", "Dollar", "Liquidity"],
         date: ~D[2026-12-29]
       )
 
     assert html =~ "Dólar"
     assert html =~ "fuerte"
     assert html =~ "débil"
+    assert html =~ "sube"
+    assert html =~ "baja"
     refute html =~ "alcista"
 
-    assert [_] =
+    assert [_, _] =
              html
              |> LazyHTML.from_fragment()
              |> LazyHTML.query("[role=tooltip]")

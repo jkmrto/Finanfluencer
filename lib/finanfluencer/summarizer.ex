@@ -29,6 +29,13 @@ defmodule Finanfluencer.Summarizer do
   weaker one. Leave out views that are only about inflation eroding what a dollar buys, and do
   not infer a dollar view from what they say about gold, Bitcoin or interest rates.
 
+  Liquidity is how much money is available to flow into the markets: bullish means more of it,
+  as when central banks inject money, buy debt or cut rates to make credit easier, and bearish
+  less, as when they withdraw money or credit tightens. Judge where they expect it to go, not
+  how it is now nor what it would do to prices. Include it only if they talk about liquidity or
+  money entering or leaving the markets, not for a view on interest rates alone. It is not
+  how easily one asset can be traded.
+
   Each entry is what one person, the channel host or a guest, expects. Hosts often present the
   forecasts of banks, fund managers, analysts or reports. Those are not the host's view unless
   they say they agree or draw their own expectation from them. If the host only passes them on,

@@ -67,12 +67,16 @@ defmodule FinanfluencerWeb.VideoComponents do
     """
   end
 
-  @doc "The dollar is strong or weak, everything else is bullish or bearish."
+  @doc "The dollar is strong or weak and liquidity rises or falls. The rest is bullish or bearish."
   def stance_text(value, lang, topic)
   def stance_text(:bullish, "en", "Dollar"), do: "stronger"
   def stance_text(:bearish, "en", "Dollar"), do: "weaker"
   def stance_text(:bullish, "es", "Dollar"), do: "fuerte"
   def stance_text(:bearish, "es", "Dollar"), do: "débil"
+  def stance_text(:bullish, "en", "Liquidity"), do: "rising"
+  def stance_text(:bearish, "en", "Liquidity"), do: "falling"
+  def stance_text(:bullish, "es", "Liquidity"), do: "sube"
+  def stance_text(:bearish, "es", "Liquidity"), do: "baja"
   def stance_text(:not_stated, "en", _), do: "not stated"
   def stance_text(value, "en", _), do: value
   def stance_text(:bullish, "es", _), do: "alcista"
@@ -92,7 +96,7 @@ defmodule FinanfluencerWeb.VideoComponents do
       id="outlook-box"
       class="mt-4 rounded-lg border border-base-300 max-lg:max-h-[75dvh] max-lg:snap-x max-lg:scroll-pl-24 max-lg:overflow-auto"
     >
-      <table id="outlook" class="w-full min-w-[56rem] table-fixed text-left text-sm">
+      <table id="outlook" class="w-full min-w-[64rem] table-fixed text-left text-sm">
         <thead class="[&_th]:sticky [&_th]:top-0 [&_th]:z-20 [&_th]:bg-base-200 lg:[&_th]:top-[101px]">
           <tr>
             <th
@@ -223,11 +227,17 @@ defmodule FinanfluencerWeb.VideoComponents do
   def spanish_topic("Gold"), do: "Oro"
   def spanish_topic("Emerging markets"), do: "Mercados emergentes"
   def spanish_topic("Dollar"), do: "Dólar"
+  def spanish_topic("Liquidity"), do: "Liquidez"
   def spanish_topic(topic), do: topic
 
   defp topic_hint("Dollar") do
     "Si espera que el dólar se haga más fuerte o más débil frente a otras monedas, como el euro. " <>
       "Un dólar fuerte suele ser malo para el oro y el bitcoin."
+  end
+
+  defp topic_hint("Liquidity") do
+    "Si espera que haya más o menos dinero circulando en los mercados. " <>
+      "Más liquidez suele ser buena para la bolsa, el oro y el bitcoin."
   end
 
   defp topic_hint(_topic), do: nil
