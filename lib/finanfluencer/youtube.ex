@@ -1,7 +1,7 @@
 defmodule Finanfluencer.YouTube do
   @moduledoc "Fetches video metadata and captions with yt-dlp."
 
-  alias Finanfluencer.TmpDir
+  alias Finanfluencer.{ChildEnv, TmpDir}
 
   @timeout_seconds "120"
   @url ~r"^(?:https?://)?(?:(?:www\.|m\.)?youtube\.com/(?:watch\?(?:\S*&)?v=|shorts/|live/|embed/)|youtu\.be/)([\w-]{11})(?![\w-])"
@@ -187,7 +187,7 @@ defmodule Finanfluencer.YouTube do
       "--no-playlist" | args
     ]
 
-    case System.cmd("timeout", command, cd: dir, stderr_to_stdout: true) do
+    case System.cmd("timeout", command, cd: dir, env: ChildEnv.only(), stderr_to_stdout: true) do
       {_, 0} -> :ok
       {_, 124} -> {:error, "YouTube ha tardado demasiado en responder."}
       {output, _} -> {:error, "yt-dlp: " <> last_line(output)}
