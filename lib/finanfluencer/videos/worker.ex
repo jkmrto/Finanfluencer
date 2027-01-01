@@ -68,5 +68,8 @@ defmodule Finanfluencer.Videos.Worker do
     end
   end
 
-  defp enqueue_unfinished, do: Enum.each(Videos.list_unfinished(), fn _ -> enqueue() end)
+  defp enqueue_unfinished do
+    Videos.clear_pause()
+    Enum.each(Videos.list_unfinished(), fn _ -> enqueue() end)
+  end
 end

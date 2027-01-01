@@ -67,6 +67,12 @@ defmodule Finanfluencer.Videos do
     Worker.resume()
   end
 
+  @doc "Forgets the limits that paused the queue, as it is about to try again."
+  def clear_pause do
+    Repo.update_all(from(v in Video, where: v.status == :queued or v.redo), set: [error: nil])
+    Phoenix.PubSub.broadcast(@pubsub, "videos", {:video_changed, nil})
+  end
+
   def list_failed,
     do: Repo.all(from v in Video, where: v.status == :failed, order_by: [desc: v.id])
 
