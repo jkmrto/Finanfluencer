@@ -100,6 +100,20 @@ defmodule Finanfluencer.PredictionsTest do
     assert has_element?(view, "#predictions [data-status=right]")
   end
 
+  test "can be filtered by period, which exact prices do not have", %{conn: conn} do
+    prices([{~D[2025-01-01], 100.0}])
+    say(~D[2025-01-01], :bullish, :bearish)
+    {:ok, view, _} = live(conn, ~p"/predictions?kind=target")
+
+    view |> element("#filters a", "Largo plazo") |> render_click()
+    assert_patch(view, ~p"/predictions?period=long")
+    assert has_element?(view, "#predictions li", "Largo plazo")
+    refute has_element?(view, "#predictions li", "Corto plazo")
+
+    view |> element("#filters a", "Precio exacto") |> render_click()
+    assert_patch(view, ~p"/predictions?kind=target")
+  end
+
   test "explains each result", %{conn: conn} do
     prices([{~D[2025-01-01], 100.0}, {~D[2025-04-01], 110.5}, {~D[2025-04-02], 90.0}])
     say(~D[2025-01-01], :bullish, :bearish)

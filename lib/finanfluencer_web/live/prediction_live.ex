@@ -4,6 +4,7 @@ defmodule FinanfluencerWeb.PredictionLive do
   import FinanfluencerWeb.VideoComponents
   alias Finanfluencer.{Predictions, Prices, Videos}
 
+  @periods %{"short" => :short_term, "long" => :long_term}
   @kinds %{"direction" => :direction, "target" => :target}
   @statuses %{"open" => [:open], "checked" => [:right, :wrong]}
 
@@ -23,6 +24,7 @@ defmodule FinanfluencerWeb.PredictionLive do
      socket
      |> assign(
        topic: if(params["topic"] in Videos.topics(), do: params["topic"]),
+       period: if(is_map_key(@periods, params["period"]), do: params["period"]),
        kind: if(is_map_key(@kinds, params["kind"]), do: params["kind"]),
        status: if(is_map_key(@statuses, params["status"]), do: params["status"]),
        channel: if(is_binary(params["channel"]), do: params["channel"])
@@ -39,13 +41,16 @@ defmodule FinanfluencerWeb.PredictionLive do
     {:noreply, push_patch(socket, to: list_path(socket.assigns, channel: channel))}
   end
 
-  defp load(%{assigns: %{topic: topic, kind: kind, status: status, channel: channel}} = socket) do
+  defp load(%{assigns: assigns} = socket) do
+    %{topic: topic, period: period, kind: kind, status: status, channel: channel} = assigns
     all = Predictions.list()
 
     shown =
       Enum.filter(all, fn prediction ->
+        # Exact prices have a deadline instead of a period.
         topic in [nil, prediction.topic.name] and
           channel in [nil, prediction.video.channel] and
+          (period == nil or prediction[:period] == @periods[period]) and
           (kind == nil or prediction.kind == @kinds[kind]) and
           (status == nil or prediction.status in @statuses[status])
       end)
@@ -68,6 +73,7 @@ defmodule FinanfluencerWeb.PredictionLive do
             Keyword.merge(
               [
                 topic: assigns.topic,
+                period: assigns.period,
                 kind: assigns.kind,
                 status: assigns.status,
                 channel: assigns.channel
@@ -284,7 +290,21 @@ defmodule FinanfluencerWeb.PredictionLive do
           options={[
             {gettext("Todo"), list_path(assigns, kind: nil), @kind == nil},
             {gettext("Sube o baja"), list_path(assigns, kind: "direction"), @kind == "direction"},
-            {gettext("Precio exacto"), list_path(assigns, kind: "target"), @kind == "target"}
+            {gettext("Precio exacto"), list_path(assigns, kind: "target", period: nil),
+             @kind == "target"}
+          ]}
+        />
+        <.filter
+          label={gettext("Filtrar por plazo")}
+          options={[
+            {gettext("Todos los plazos"), list_path(assigns, period: nil), @period == nil}
+            | for {period, label} <- [
+                    {"short", term(:short_term)},
+                    {"long", term(:long_term)}
+                  ] do
+                kind = if @kind != "target", do: @kind
+                {label, list_path(assigns, period: period, kind: kind), @period == period}
+              end
           ]}
         />
         <.filter
