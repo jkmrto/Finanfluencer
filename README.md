@@ -21,6 +21,14 @@ Everything is in `finanfluencer_dev.db`, transcripts included. `mix backup` copi
 delete `finanfluencer_dev.db-wal` and `finanfluencer_dev.db-shm`, and copy the backup over
 `finanfluencer_dev.db`.
 
+## Languages
+
+The pages are in Spanish and English, and so is the headline of each opinion. Summaries are only
+in Spanish. Headlines saved before they had an English version are translated with
+`Finanfluencer.Videos.translate_headlines()`, which uses the Claude plan. On Fly.io:
+
+    fly ssh console -u app -C "/app/bin/finanfluencer rpc 'IO.inspect(Finanfluencer.Videos.translate_headlines())'"
+
 ## Fly.io
 
 `fly deploy` publishes the app. It needs a volume called `data` and the secret

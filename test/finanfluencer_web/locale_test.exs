@@ -53,6 +53,37 @@ defmodule FinanfluencerWeb.LocaleTest do
     assert has_element?(view, "#url-error", "not a link to a YouTube video")
   end
 
+  test "the headlines are in the language of the page", %{conn: conn} do
+    {:ok, video} = Videos.add_video("https://youtu.be/TL7I7KduGrk")
+    Videos.process(video.id)
+
+    for {locale, headline} <- [{"es", "Subirá un 10 %"}, {"en", "Up 10% by June"}] do
+      {:ok, view, _} = conn |> put_req_cookie("locale", locale) |> live(~p"/")
+      assert has_element?(view, "#outlook td", headline)
+    end
+  end
+
+  test "translates old headlines once, keeping the rest of the view", %{conn: conn} do
+    {:ok, video} = Videos.add_video("https://youtu.be/TL7I7KduGrk")
+    %{topics: [topic]} = video = Videos.process(video.id)
+
+    video
+    |> Ecto.Changeset.change()
+    |> Ecto.Changeset.put_embed(:topics, [%{topic | headline_en: nil}])
+    |> Finanfluencer.Repo.update!()
+
+    {:ok, view, _} = conn |> put_req_cookie("locale", "en") |> live(~p"/")
+    assert has_element?(view, "#outlook td", "Subirá un 10 %")
+
+    assert Videos.translate_headlines() == {:ok, 1}
+    assert [translated] = Videos.get_video!(video.id).topics
+    assert translated == %{topic | headline_en: "EN Subirá un 10 %"}
+    _ = :sys.get_state(view.pid)
+    assert has_element?(view, "#outlook td", "EN Subirá un 10 %")
+
+    assert Videos.translate_headlines() == {:ok, 0}
+  end
+
   test "the login page is in the chosen language", %{conn: conn} do
     conn = conn |> put_req_cookie("locale", "en") |> get(~p"/admin/login")
     assert html_response(conn, 200) =~ "Password"

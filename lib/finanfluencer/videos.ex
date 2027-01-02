@@ -163,6 +163,52 @@ defmodule Finanfluencer.Videos do
     count
   end
 
+  @doc """
+  Translates the headlines that are not in English yet, such as those from before they were
+  asked for. Returns how many it translated, or the error that stopped it. Calling it again
+  carries on with the rest.
+  """
+  def translate_headlines do
+    pending =
+      for video <- list_videos(), topic <- video.topics, untranslated?(topic), do: topic.headline
+
+    pending
+    |> Enum.uniq()
+    |> Enum.chunk_every(50)
+    |> Enum.reduce_while({:ok, 0}, fn headlines, {:ok, count} ->
+      with :ok <- ClaudeUsage.check_room(),
+           {:ok, translated} <- summarizer().translate(headlines) do
+        headlines |> Enum.zip(translated) |> Map.new() |> save_translations()
+        {:cont, {:ok, count + length(headlines)}}
+      else
+        error -> {:halt, error}
+      end
+    end)
+  end
+
+  # Reads the videos again, as they may have changed while Claude was translating.
+  defp save_translations(translations) do
+    for video <- list_videos(),
+        Enum.any?(video.topics, &(untranslated?(&1) and is_map_key(translations, &1.headline))) do
+      topics =
+        for topic <- video.topics do
+          if untranslated?(topic),
+            do: %{topic | headline_en: translations[topic.headline]},
+            else: topic
+        end
+
+      video
+      |> Ecto.Changeset.change()
+      |> Ecto.Changeset.put_embed(:topics, topics)
+      |> Repo.update!()
+
+      broadcast(video)
+    end
+  end
+
+  defp untranslated?(topic),
+    do: topic.headline not in [nil, ""] and topic.headline_en in [nil, ""]
+
   def delete_video(%Video{} = video) do
     Repo.delete!(video, allow_stale: true)
     broadcast(video)

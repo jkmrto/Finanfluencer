@@ -47,7 +47,7 @@ msgstr[1] "%{count} videos failed"
 msgid "Activo"
 msgstr "Asset"
 
-#: lib/finanfluencer_web/components/video_components.ex:425
+#: lib/finanfluencer_web/components/video_components.ex:432
 #, elixir-autogen, elixir-format
 msgid "Administración"
 msgstr "Admin"
@@ -94,7 +94,7 @@ msgstr "Short-term change: from %{from} to %{to}"
 msgid "Cambio a largo plazo: de %{from} a %{to}"
 msgstr "Long-term change: from %{from} to %{to}"
 
-#: lib/finanfluencer_web/components/video_components.ex:431
+#: lib/finanfluencer_web/components/video_components.ex:438
 #: lib/finanfluencer_web/live/channel_live/index.ex:17
 #, elixir-autogen, elixir-format
 msgid "Canales"
@@ -117,12 +117,12 @@ msgstr "Log out"
 msgid "Claude ha tardado demasiado en responder."
 msgstr "Claude took too long to respond."
 
-#: lib/finanfluencer_web/components/video_components.ex:445
+#: lib/finanfluencer_web/components/video_components.ex:452
 #, elixir-autogen, elixir-format
 msgid "Cola"
 msgstr "Queue"
 
-#: lib/finanfluencer_web/components/video_components.ex:448
+#: lib/finanfluencer_web/components/video_components.ex:455
 #: lib/finanfluencer_web/live/queue_live/index.ex:14
 #: lib/finanfluencer_web/live/queue_live/index.ex:82
 #, elixir-autogen, elixir-format
@@ -184,12 +184,12 @@ msgstr "Said the day before"
 msgid "Dicho ese mismo día"
 msgstr "Said that same day"
 
-#: lib/finanfluencer_web/components/video_components.ex:344
+#: lib/finanfluencer_web/components/video_components.ex:351
 #, elixir-autogen, elixir-format
 msgid "Dólar"
 msgstr "Dollar"
 
-#: lib/finanfluencer_web/components/video_components.ex:395
+#: lib/finanfluencer_web/components/video_components.ex:402
 #, elixir-autogen, elixir-format
 msgid "El resto queda libre para ti. Con 0 no se procesa ningún vídeo."
 msgstr "The rest is left for you. With 0, no videos are processed."
@@ -204,7 +204,7 @@ msgstr "The username or password is incorrect."
 msgid "En la cola"
 msgstr "In the queue"
 
-#: lib/finanfluencer_web/components/video_components.ex:408
+#: lib/finanfluencer_web/components/video_components.ex:415
 #: lib/finanfluencer_web/live/queue_live/index.ex:95
 #, elixir-autogen, elixir-format
 msgid "En pausa"
@@ -252,12 +252,12 @@ msgstr "Date"
 msgid "Filtrar por activo"
 msgstr "Filter by asset"
 
-#: lib/finanfluencer_web/components/video_components.ex:392
+#: lib/finanfluencer_web/components/video_components.ex:399
 #, elixir-autogen, elixir-format
 msgid "Guardando..."
 msgstr "Saving..."
 
-#: lib/finanfluencer_web/components/video_components.ex:392
+#: lib/finanfluencer_web/components/video_components.ex:399
 #, elixir-autogen, elixir-format
 msgid "Guardar"
 msgstr "Save"
@@ -300,7 +300,7 @@ msgstr "Long"
 msgid "Largo plazo"
 msgstr "Long term"
 
-#: lib/finanfluencer_web/components/video_components.ex:345
+#: lib/finanfluencer_web/components/video_components.ex:352
 #, elixir-autogen, elixir-format
 msgid "Liquidez"
 msgstr "Liquidity"
@@ -320,7 +320,7 @@ msgstr "Videos stop at %{limit} % of the session, at the mark on the bar. You ca
 msgid "Límite guardado"
 msgstr "Limit saved"
 
-#: lib/finanfluencer_web/components/video_components.ex:343
+#: lib/finanfluencer_web/components/video_components.ex:350
 #, elixir-autogen, elixir-format
 msgid "Mercados emergentes"
 msgstr "Emerging markets"
@@ -370,12 +370,12 @@ msgstr "Getting the captions"
 msgid "Opiniones, de la más reciente a la más antigua"
 msgstr "Views, from newest to oldest"
 
-#: lib/finanfluencer_web/components/video_components.ex:342
+#: lib/finanfluencer_web/components/video_components.ex:349
 #, elixir-autogen, elixir-format
 msgid "Oro"
 msgstr "Gold"
 
-#: lib/finanfluencer_web/components/video_components.ex:378
+#: lib/finanfluencer_web/components/video_components.ex:385
 #, elixir-autogen, elixir-format
 msgid "Parar los vídeos cuando la sesión de 5 horas llegue al"
 msgstr "Stop the videos when the 5-hour session reaches"
@@ -395,7 +395,7 @@ msgstr "Period"
 msgid "Por rehacer"
 msgstr "To redo"
 
-#: lib/finanfluencer_web/components/video_components.ex:408
+#: lib/finanfluencer_web/components/video_components.ex:415
 #: lib/finanfluencer_web/live/queue_live/index.ex:117
 #, elixir-autogen, elixir-format
 msgid "Procesando"
@@ -476,7 +476,7 @@ msgstr "Summarize a YouTube video"
 #: lib/finanfluencer_web/live/video_live/index.ex:268
 #, elixir-autogen, elixir-format
 msgid "Resúmenes hechos con IA a partir de vídeos públicos de YouTube. Pueden contener errores y no son consejos de inversión."
-msgstr "Summaries made with AI from public YouTube videos, in Spanish. They may contain errors and are not investment advice."
+msgstr "Made with AI from public YouTube videos. The full summaries are in Spanish. They may contain errors and are not investment advice."
 
 #: lib/finanfluencer_web/live/queue_live/index.ex:98
 #, elixir-autogen, elixir-format
@@ -522,12 +522,12 @@ msgstr "Week of"
 msgid "Sesión de 5 horas"
 msgstr "5-hour session"
 
-#: lib/finanfluencer_web/components/video_components.ex:349
+#: lib/finanfluencer_web/components/video_components.ex:356
 #, elixir-autogen, elixir-format
 msgid "Si espera que el dólar se haga más fuerte o más débil frente a otras monedas, como el euro. Un dólar fuerte suele ser malo para el oro y el bitcoin."
 msgstr "Whether they expect the dollar to get stronger or weaker against other currencies, such as the euro. A strong dollar is usually bad for gold and bitcoin."
 
-#: lib/finanfluencer_web/components/video_components.ex:356
+#: lib/finanfluencer_web/components/video_components.ex:363
 #, elixir-autogen, elixir-format
 msgid "Si espera que haya más o menos dinero circulando en los mercados. Más liquidez suele ser buena para la bolsa, el oro y el bitcoin."
 msgstr "Whether they expect more or less money flowing through the markets. More liquidity is usually good for stocks, gold and bitcoin."
@@ -619,7 +619,7 @@ msgstr "Back to the table"
 msgid "Vídeo nuevo"
 msgstr "New video"
 
-#: lib/finanfluencer_web/components/video_components.ex:430
+#: lib/finanfluencer_web/components/video_components.ex:437
 #, elixir-autogen, elixir-format
 msgid "Vídeos"
 msgstr "Videos"
@@ -649,12 +649,12 @@ msgstr "YouTube did not return the captions. It may be limiting requests."
 msgid "YouTube no ofrece los subtítulos originales de este vídeo."
 msgstr "YouTube does not offer the original captions of this video."
 
-#: lib/finanfluencer_web/components/video_components.ex:330
+#: lib/finanfluencer_web/components/video_components.ex:337
 #, elixir-autogen, elixir-format
 msgid "abr"
 msgstr "Apr"
 
-#: lib/finanfluencer_web/components/video_components.ex:334
+#: lib/finanfluencer_web/components/video_components.ex:341
 #, elixir-autogen, elixir-format
 msgid "ago"
 msgstr "Aug"
@@ -674,7 +674,7 @@ msgstr "falling"
 msgid "bajista"
 msgstr "bearish"
 
-#: lib/finanfluencer_web/components/video_components.ex:338
+#: lib/finanfluencer_web/components/video_components.ex:345
 #, elixir-autogen, elixir-format
 msgid "dic"
 msgstr "Dec"
@@ -684,12 +684,12 @@ msgstr "Dec"
 msgid "débil"
 msgstr "weak"
 
-#: lib/finanfluencer_web/components/video_components.ex:327
+#: lib/finanfluencer_web/components/video_components.ex:334
 #, elixir-autogen, elixir-format
 msgid "ene"
 msgstr "Jan"
 
-#: lib/finanfluencer_web/components/video_components.ex:328
+#: lib/finanfluencer_web/components/video_components.ex:335
 #, elixir-autogen, elixir-format
 msgid "feb"
 msgstr "Feb"
@@ -704,22 +704,22 @@ msgstr "strong"
 msgid "hace %{weeks} semanas"
 msgstr "%{weeks} weeks ago"
 
-#: lib/finanfluencer_web/components/video_components.ex:333
+#: lib/finanfluencer_web/components/video_components.ex:340
 #, elixir-autogen, elixir-format
 msgid "jul"
 msgstr "Jul"
 
-#: lib/finanfluencer_web/components/video_components.ex:332
+#: lib/finanfluencer_web/components/video_components.ex:339
 #, elixir-autogen, elixir-format
 msgid "jun"
 msgstr "Jun"
 
-#: lib/finanfluencer_web/components/video_components.ex:329
+#: lib/finanfluencer_web/components/video_components.ex:336
 #, elixir-autogen, elixir-format
 msgid "mar"
 msgstr "Mar"
 
-#: lib/finanfluencer_web/components/video_components.ex:331
+#: lib/finanfluencer_web/components/video_components.ex:338
 #, elixir-autogen, elixir-format
 msgid "may"
 msgstr "May"
@@ -734,22 +734,22 @@ msgstr "neutral"
 msgid "no disponible"
 msgstr "not available"
 
-#: lib/finanfluencer_web/components/video_components.ex:337
+#: lib/finanfluencer_web/components/video_components.ex:344
 #, elixir-autogen, elixir-format
 msgid "nov"
 msgstr "Nov"
 
-#: lib/finanfluencer_web/components/video_components.ex:336
+#: lib/finanfluencer_web/components/video_components.ex:343
 #, elixir-autogen, elixir-format
 msgid "oct"
 msgstr "Oct"
 
-#: lib/finanfluencer_web/components/video_components.ex:413
+#: lib/finanfluencer_web/components/video_components.ex:420
 #, elixir-autogen, elixir-format
 msgid "pendientes"
 msgstr "pending"
 
-#: lib/finanfluencer_web/components/video_components.ex:335
+#: lib/finanfluencer_web/components/video_components.ex:342
 #, elixir-autogen, elixir-format
 msgid "sept"
 msgstr "Sep"

@@ -142,7 +142,7 @@ defmodule FinanfluencerWeb.VideoComponents do
               </p>
               <p :for={{channel, view} <- views} class="mt-1.5 leading-snug">
                 <span class="font-semibold">{speaker(channel, view)}:</span>
-                {view.headline || view.view}
+                {headline(view) || view.view}
               </p>
             </div>
           </div>
@@ -233,7 +233,7 @@ defmodule FinanfluencerWeb.VideoComponents do
                       <.stances topic={topic} />
                     </div>
                     <span class="line-clamp-6 group-hover:underline">
-                      {topic.headline || topic.view}
+                      {headline(topic) || topic.view}
                     </span>
                     <span :if={topic.guest} class="block text-xs font-semibold">
                       {gettext("Invitado: %{guest}", guest: topic.guest)}
@@ -313,6 +313,13 @@ defmodule FinanfluencerWeb.VideoComponents do
   @doc "Whether the video is more than 4 weeks older than the date."
   def old?(video, date) do
     video.published_on != nil and Date.diff(date, video.published_on) > 28
+  end
+
+  @doc "In the language of the page. Until it is translated, English pages show it in Spanish."
+  def headline(topic) do
+    if Gettext.get_locale(FinanfluencerWeb.Gettext) == "en",
+      do: topic.headline_en || topic.headline,
+      else: topic.headline
   end
 
   def date_text(nil), do: nil

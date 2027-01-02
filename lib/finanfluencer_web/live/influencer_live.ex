@@ -151,7 +151,7 @@ defmodule FinanfluencerWeb.InfluencerLive do
                 <%= if entry = @views[topic] do %>
                   <.stances topic={entry.topic} />
                   <.link navigate={~p"/videos/#{entry.video}"} class="block text-sm hover:underline">
-                    {entry.topic.headline || entry.topic.view}
+                    {headline(entry.topic) || entry.topic.view}
                   </.link>
                   <p class="text-xs text-base-content/70">
                     {age(Date.diff(@date, entry.video.published_on))}
@@ -208,7 +208,7 @@ defmodule FinanfluencerWeb.InfluencerLive do
                     <%= for {entry, x} <- @positions, stance = Map.fetch!(entry.topic, horizon), stance != :not_stated do %>
                       <.link
                         navigate={~p"/videos/#{entry.video}"}
-                        aria-label={"#{label}, #{date_text(entry.video.published_on)}: #{stance_text(stance, @topic)}. #{entry.topic.headline}"}
+                        aria-label={"#{label}, #{date_text(entry.video.published_on)}: #{stance_text(stance, @topic)}. #{headline(entry.topic)}"}
                         class="peer absolute z-10 flex size-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full hover:bg-base-content/10"
                         style={"left: #{x}%; top: #{top(lane, stance)}px"}
                         data-stance={stance}
@@ -222,7 +222,7 @@ defmodule FinanfluencerWeb.InfluencerLive do
                             @topic
                           )}
                         </span>
-                        <span class="block">{entry.topic.headline}</span>
+                        <span class="block">{headline(entry.topic)}</span>
                       </div>
                     <% end %>
                   <% end %>
@@ -253,7 +253,7 @@ defmodule FinanfluencerWeb.InfluencerLive do
                   {date_text(entry.video.published_on)}
                 </span>
                 <span class="space-y-1.5">
-                  <span class="block group-hover:underline">{entry.topic.headline || entry.topic.view}</span>
+                  <span class="block group-hover:underline">{headline(entry.topic) || entry.topic.view}</span>
                   <.stances topic={entry.topic} />
                   <span
                     :for={{horizon, from, to} <- entry.changes}
