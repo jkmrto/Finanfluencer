@@ -51,3 +51,40 @@ jobs:
           key: mix-${{ matrix.name }}-${{ steps.beam.outputs.elixir-version }}-${{ hashFiles('mix.lock') }}
       - run: mix deps.get --check-locked
       - run: ${{ matrix.run }}
+
+  deploy:
+    name: Deploy
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: https://finanfluencer.fly.dev
+    concurrency: production
+    steps:
+      # The checks of an older commit can finish after a newer one is already published.
+      - name: Check that this is the latest commit
+        id: latest
+        run: |
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [ "$latest" = "$GITHUB_SHA" ]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Not deployed, as main is already at $latest"
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - if: steps.latest.outputs.deploy == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - if: steps.latest.outputs.deploy == 'true'
+        uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # v1.6
+      - if: steps.latest.outputs.deploy == 'true'
+        run: flyctl deploy --remote-only --ha=false
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+      - if: steps.latest.outputs.deploy == 'true'
+        name: Check the site
+        run: curl --fail --silent --show-error --output /dev/null --retry 10 --retry-delay 5 --retry-all-errors https://finanfluencer.fly.dev/

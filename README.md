@@ -31,7 +31,10 @@ in Spanish. Headlines saved before they had an English version are translated wi
 
 ## Fly.io
 
-`fly deploy` publishes the app. It needs a volume called `data` and the secret
+Merging into `main` publishes the app once the checks pass. This uses the secret `FLY_API_TOKEN` of
+the `production` environment on GitHub, which comes from `fly tokens create deploy`.
+
+`fly deploy` publishes it by hand. The app needs a volume called `data` and the secret
 `SECRET_KEY_BASE`. These secrets are optional:
 
 - `AUTH_USERNAME` and `AUTH_PASSWORD` are the login of `/admin`, which is closed without them.
