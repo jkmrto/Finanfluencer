@@ -72,18 +72,16 @@ defmodule Finanfluencer.Summarizer do
   """
 
   def summarize(info, topics) do
-    TmpDir.with_dir(fn dir ->
-      File.write!(Path.join(dir, "input.txt"), """
-      Title: #{info.title}
-      Channel: #{info.channel}
-      Description: #{info.description}
+    input = """
+    Title: #{info.title}
+    Channel: #{info.channel}
+    Description: #{info.description}
 
-      Transcript:
-      #{info.transcript}
-      """)
+    Transcript:
+    #{info.transcript}
+    """
 
-      run_summary(dir, schema(topics))
-    end)
+    with_input(input, &run_summary(&1, schema(topics)))
   end
 
   @doc "Translates the headlines into English, in the same order."
@@ -91,8 +89,7 @@ defmodule Finanfluencer.Summarizer do
     count = length(headlines)
     list = %{type: "array", minItems: count, maxItems: count, items: %{type: "string"}}
 
-    TmpDir.with_dir(fn dir ->
-      File.write!(Path.join(dir, "input.txt"), JSON.encode!(headlines))
+    with_input(JSON.encode!(headlines), fn dir ->
       args = [@translate_prompt, "--model", "sonnet"]
 
       case run_structured(dir, args, object(%{headlines: list})) do
@@ -105,14 +102,20 @@ defmodule Finanfluencer.Summarizer do
 
   @doc "Reads the plan's usage with the smallest possible request."
   def usage do
-    TmpDir.with_dir(fn dir ->
-      File.write!(Path.join(dir, "input.txt"), "")
+    with_input("", fn dir ->
       {events, _status} = run_claude(dir, ["Reply with: ok", "--model", "haiku"])
 
       case ClaudeUsage.from_events(events) do
         nil -> {:error, "Claude no ha indicado su uso."}
         usage -> {:ok, usage}
       end
+    end)
+  end
+
+  defp with_input(input, fun) do
+    TmpDir.with_dir(fn dir ->
+      File.write!(Path.join(dir, "input.txt"), input)
+      fun.(dir)
     end)
   end
 
