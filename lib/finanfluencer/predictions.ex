@@ -23,7 +23,7 @@ defmodule Finanfluencer.Predictions do
   @doc """
   Every prediction, newest first, with the `due` date on which it is checked. Its `status` is
   `:open`, `:right` or `:wrong`. In those of the kind `:direction`, `change` is how much the price
-  moved, in percent, until that date or until now. In a `:target`, `reached` is when it got to
+  moved, in percent, `from` the day of the video `to` that date or now. In a `:target`, `reached` is when it got to
   the `price`, and `last` is the latest close.
   """
   def list do
@@ -160,6 +160,7 @@ defmodule Finanfluencer.Predictions do
       },
       stance: stance,
       price: target.price,
+      from: from,
       due: due,
       reached: reached,
       last: closes[last],
@@ -198,7 +199,7 @@ defmodule Finanfluencer.Predictions do
         true -> :wrong
       end
 
-    Map.merge(call, %{change: change, status: status})
+    Map.merge(call, %{from: from, to: to, change: change, status: status})
   end
 
   defp right?(:bullish, change), do: change > 0

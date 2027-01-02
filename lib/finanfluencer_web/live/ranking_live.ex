@@ -83,7 +83,9 @@ defmodule FinanfluencerWeb.RankingLive do
               }
               class="link"
             >
-              {gettext("%{hits} aciertos de %{total}", hits: row.hits, total: row.total)}
+              {ngettext("1 acierto de %{total}", "%{count} aciertos de %{total}", row.hits,
+                total: row.total
+              )}
             </.link>
             <.link
               :if={row.targets > 0}
@@ -107,7 +109,10 @@ defmodule FinanfluencerWeb.RankingLive do
       <section id="unranked" class={["mt-8 max-w-3xl", !@rest? && "hidden"]}>
         <h2 class="font-semibold">{gettext("Sin posición todavía")}</h2>
         <p class="mt-1 text-sm text-base-content/70">
-          {gettext("Hacen falta %{count} predicciones comprobadas.", count: Predictions.min_calls())}
+          {gettext(
+            "Hacen falta %{count} predicciones comprobadas. Con menos, el resultado puede ser suerte.",
+            count: Predictions.min_calls()
+          )}
         </p>
         <ul id="unranked-list" phx-update="stream" class="mt-2 divide-y divide-base-300 text-sm">
           <li
@@ -117,10 +122,12 @@ defmodule FinanfluencerWeb.RankingLive do
           >
             <.link navigate={~p"/predictions?#{[channel: row.channel]}"} class="link">{row.channel}</.link>
             <span class="text-base-content/70">
-              {gettext("%{checked} comprobadas, %{open} pendientes",
-                checked: row.total,
-                open: row.open
-              )}
+              <span :if={row.total > 0} class="font-semibold text-base-content">
+                {ngettext("1 acierto de %{total}", "%{count} aciertos de %{total}", row.hits,
+                  total: row.total
+                )} ·
+              </span>
+              {ngettext("1 pendiente", "%{count} pendientes", row.open)}
             </span>
           </li>
         </ul>

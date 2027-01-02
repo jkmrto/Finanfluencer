@@ -4,6 +4,7 @@ defmodule FinanfluencerWeb.PredictionLive do
   import FinanfluencerWeb.VideoComponents
   alias Finanfluencer.{Predictions, Prices, Videos}
 
+  @periods %{"short" => :short_term, "long" => :long_term}
   @kinds %{"direction" => :direction, "target" => :target}
   @statuses %{"open" => [:open], "checked" => [:right, :wrong]}
 
@@ -23,6 +24,7 @@ defmodule FinanfluencerWeb.PredictionLive do
      socket
      |> assign(
        topic: if(params["topic"] in Videos.topics(), do: params["topic"]),
+       period: if(is_map_key(@periods, params["period"]), do: params["period"]),
        kind: if(is_map_key(@kinds, params["kind"]), do: params["kind"]),
        status: if(is_map_key(@statuses, params["status"]), do: params["status"]),
        channel: if(is_binary(params["channel"]), do: params["channel"])
@@ -33,13 +35,22 @@ defmodule FinanfluencerWeb.PredictionLive do
   @impl true
   def handle_info(_changed, socket), do: {:noreply, load(socket)}
 
-  defp load(%{assigns: %{topic: topic, kind: kind, status: status, channel: channel}} = socket) do
+  @impl true
+  def handle_event("channel", %{"channel" => channel}, socket) do
+    channel = if channel != "", do: channel
+    {:noreply, push_patch(socket, to: list_path(socket.assigns, channel: channel))}
+  end
+
+  defp load(%{assigns: assigns} = socket) do
+    %{topic: topic, period: period, kind: kind, status: status, channel: channel} = assigns
     all = Predictions.list()
 
     shown =
       Enum.filter(all, fn prediction ->
+        # Exact prices have a deadline instead of a period.
         topic in [nil, prediction.topic.name] and
           channel in [nil, prediction.video.channel] and
+          (period == nil or prediction[:period] == @periods[period]) and
           (kind == nil or prediction.kind == @kinds[kind]) and
           (status == nil or prediction.status in @statuses[status])
       end)
@@ -47,6 +58,8 @@ defmodule FinanfluencerWeb.PredictionLive do
     names = MapSet.new(all, & &1.topic.name)
 
     socket
+    |> assign(channels: all |> Enum.map(& &1.video.channel) |> Enum.uniq() |> Enum.sort())
+    |> assign(form: to_form(%{"channel" => channel}))
     |> assign(empty?: shown == [], topics: Enum.filter(Videos.topics(), &(&1 in names)))
     |> stream(:predictions, Enum.with_index(shown),
       reset: true,
@@ -60,6 +73,7 @@ defmodule FinanfluencerWeb.PredictionLive do
             Keyword.merge(
               [
                 topic: assigns.topic,
+                period: assigns.period,
                 kind: assigns.kind,
                 status: assigns.status,
                 channel: assigns.channel
@@ -93,11 +107,12 @@ defmodule FinanfluencerWeb.PredictionLive do
     """
   end
 
+  attr :id, :string, required: true
   attr :prediction, :map, required: true
 
   defp outcome(assigns) do
     ~H"""
-    <div class="text-sm sm:text-right" data-status={@prediction.status}>
+    <div class="relative self-start text-sm sm:text-right" data-status={@prediction.status}>
       <p class={[
         "inline-flex items-center gap-1 font-semibold",
         @prediction.status == :right && "text-emerald-800 dark:text-emerald-300",
@@ -105,6 +120,11 @@ defmodule FinanfluencerWeb.PredictionLive do
       ]}>
         <.icon name={outcome_icon(@prediction.status)} class="size-4" />
         {outcome_text(@prediction.status)}
+        <.hint
+          id={"why-#{@id}"}
+          text={why(@prediction)}
+          class="left-0 w-72 whitespace-pre-line text-left sm:right-0 sm:left-auto"
+        />
       </p>
       <p class="text-xs text-base-content/70">
         <%= if @prediction.kind == :target do %>
@@ -139,6 +159,95 @@ defmodule FinanfluencerWeb.PredictionLive do
   defp target_text(%{status: :open, due: due}),
     do: gettext("Tiene hasta el %{date}", date: date_text(due))
 
+  # What the prediction is compared with, the prices, and the reason for the result.
+  defp why(%{topic: %{name: topic}} = prediction) do
+    [
+      gettext("Se compara con: %{market}.", market: market(topic)),
+      prices_text(prediction),
+      reason(prediction)
+    ]
+    |> Enum.reject(&is_nil/1)
+    |> Enum.join("\n")
+  end
+
+  defp market("Gold"), do: gettext("el futuro del oro en Nueva York, en dólares por onza (GC=F)")
+  defp market("S&P 500"), do: gettext("el índice S&P 500 (^GSPC)")
+  defp market("Bitcoin"), do: gettext("el bitcoin en dólares (BTC-USD)")
+  defp market("Dollar"), do: gettext("el índice del dólar DXY (DX-Y.NYB)")
+
+  defp market("Emerging markets"),
+    do: gettext("el fondo cotizado de mercados emergentes de iShares (EEM)")
+
+  defp market(topic), do: topic_name(topic)
+
+  defp prices_text(%{change: nil}), do: nil
+
+  defp prices_text(%{kind: :direction} = prediction) do
+    until = if prediction.status == :open, do: gettext("ahora"), else: date_text(prediction.due)
+
+    gettext("%{from_date}: %{from}. %{until}: %{to} (%{change}).",
+      from_date: date_text(prediction.video.published_on),
+      from: close_text(prediction.from),
+      until: until,
+      to: close_text(prediction.to),
+      change: change_text(prediction.change)
+    )
+  end
+
+  defp prices_text(%{kind: :target} = prediction) do
+    gettext("%{from_date}: %{from}. Precio que dijo: %{price}.",
+      from_date: date_text(prediction.video.published_on),
+      from: close_text(prediction.from),
+      price: close_text(prediction.price)
+    )
+  end
+
+  defp reason(%{kind: :target, status: :right} = prediction),
+    do:
+      gettext("Acertó porque cerró en ese precio o lo pasó el %{date}.",
+        date: date_text(prediction.reached)
+      )
+
+  defp reason(%{kind: :target, status: :wrong} = prediction),
+    do:
+      gettext("Falló porque ningún cierre llegó a ese precio hasta el %{date}.",
+        date: date_text(prediction.due)
+      )
+
+  defp reason(%{kind: :target} = prediction),
+    do:
+      gettext("Acertará si algún cierre llega a ese precio hasta el %{date}.",
+        date: date_text(prediction.due)
+      )
+
+  defp reason(%{stance: :bullish, status: :right}),
+    do: gettext("Acertó porque dijo que subiría y subió.")
+
+  defp reason(%{stance: :bullish, status: :wrong}),
+    do: gettext("Falló porque dijo que subiría y no subió.")
+
+  defp reason(%{stance: :bearish, status: :right}),
+    do: gettext("Acertó porque dijo que bajaría y bajó.")
+
+  defp reason(%{stance: :bearish, status: :wrong}),
+    do: gettext("Falló porque dijo que bajaría y no bajó.")
+
+  defp reason(%{from: nil}), do: nil
+
+  defp reason(%{stance: :bullish} = prediction),
+    do:
+      gettext("Acertará si el %{date} cierra por encima de %{price}.",
+        date: date_text(prediction.due),
+        price: close_text(prediction.from)
+      )
+
+  defp reason(%{stance: :bearish} = prediction),
+    do:
+      gettext("Acertará si el %{date} cierra por debajo de %{price}.",
+        date: date_text(prediction.due),
+        price: close_text(prediction.from)
+      )
+
   defp outcome_icon(:right), do: "hero-check-circle-mini"
   defp outcome_icon(:wrong), do: "hero-x-circle-mini"
   defp outcome_icon(:open), do: "hero-clock-mini"
@@ -159,6 +268,16 @@ defmodule FinanfluencerWeb.PredictionLive do
       </p>
 
       <div id="filters" class="mt-4 space-y-2">
+        <.form for={@form} id="channel-form" phx-change="channel" class="max-w-xs">
+          <.input
+            field={@form[:channel]}
+            type="select"
+            prompt={gettext("Todos los influencers")}
+            options={@channels}
+            aria-label={gettext("Filtrar por influencer")}
+            class="select w-full"
+          />
+        </.form>
         <.filter
           label={gettext("Filtrar por activo")}
           options={[
@@ -171,7 +290,21 @@ defmodule FinanfluencerWeb.PredictionLive do
           options={[
             {gettext("Todo"), list_path(assigns, kind: nil), @kind == nil},
             {gettext("Sube o baja"), list_path(assigns, kind: "direction"), @kind == "direction"},
-            {gettext("Precio exacto"), list_path(assigns, kind: "target"), @kind == "target"}
+            {gettext("Precio exacto"), list_path(assigns, kind: "target", period: nil),
+             @kind == "target"}
+          ]}
+        />
+        <.filter
+          label={gettext("Filtrar por plazo")}
+          options={[
+            {gettext("Todos los plazos"), list_path(assigns, period: nil), @period == nil}
+            | for {period, label} <- [
+                    {"short", term(:short_term)},
+                    {"long", term(:long_term)}
+                  ] do
+                kind = if @kind != "target", do: @kind
+                {label, list_path(assigns, period: period, kind: kind), @period == period}
+              end
           ]}
         />
         <.filter
@@ -183,11 +316,6 @@ defmodule FinanfluencerWeb.PredictionLive do
           ]}
         />
       </div>
-
-      <p :if={@channel} id="channel-filter" class="mt-4 text-sm">
-        {gettext("Solo de %{channel}.", channel: @channel)}
-        <.link patch={list_path(assigns, channel: nil)} class="link">{gettext("Ver las de todos")}</.link>
-      </p>
 
       <p :if={@empty?} id="predictions-empty" class="mt-8 text-base-content/70">
         {gettext("No hay predicciones.")}
@@ -226,7 +354,7 @@ defmodule FinanfluencerWeb.PredictionLive do
               · {date_text(prediction.video.published_on)}
             </p>
           </div>
-          <.outcome prediction={prediction} />
+          <.outcome id={id} prediction={prediction} />
         </li>
       </ul>
 

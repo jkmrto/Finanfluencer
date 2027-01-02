@@ -100,6 +100,34 @@ defmodule Finanfluencer.PredictionsTest do
     assert has_element?(view, "#predictions [data-status=right]")
   end
 
+  test "can be filtered by period, which exact prices do not have", %{conn: conn} do
+    prices([{~D[2025-01-01], 100.0}])
+    say(~D[2025-01-01], :bullish, :bearish)
+    {:ok, view, _} = live(conn, ~p"/predictions?kind=target")
+
+    view |> element("#filters a", "Largo plazo") |> render_click()
+    assert_patch(view, ~p"/predictions?period=long")
+    assert has_element?(view, "#predictions li", "Largo plazo")
+    refute has_element?(view, "#predictions li", "Corto plazo")
+
+    view |> element("#filters a", "Precio exacto") |> render_click()
+    assert_patch(view, ~p"/predictions?kind=target")
+  end
+
+  test "explains each result", %{conn: conn} do
+    prices([{~D[2025-01-01], 100.0}, {~D[2025-04-01], 110.5}, {~D[2025-04-02], 90.0}])
+    say(~D[2025-01-01], :bullish, :bearish)
+    {:ok, view, _} = live(conn, ~p"/predictions")
+
+    checked = "#predictions [data-status=right] [role=tooltip]"
+    assert has_element?(view, checked, "GC=F")
+    assert has_element?(view, checked, "1 ene 2025: 100,00. 1 abr 2025: 110,50 (+10,5 %).")
+    assert has_element?(view, checked, "dijo que subiría y subió")
+
+    open = "#predictions [data-status=open] [role=tooltip]"
+    assert has_element?(view, open, "Acertará si el 1 ene 2026 cierra por debajo de 100,00.")
+  end
+
   describe "exact prices" do
     defp target(date, price, attrs \\ %{}) do
       target =
@@ -155,6 +183,7 @@ defmodule Finanfluencer.PredictionsTest do
 
       {:ok, view, _} = live(conn, ~p"/predictions?kind=target")
       assert has_element?(view, "#predictions", "t 115")
+      assert has_element?(view, "#predictions [role=tooltip]", "lo pasó el 1 feb 2025")
       {:ok, view, _} = live(conn, ~p"/predictions?kind=direction")
       assert has_element?(view, "#predictions-empty")
     end
@@ -187,6 +216,7 @@ defmodule Finanfluencer.PredictionsTest do
       assert has_element?(view, "#ranking li:first-child", "Ana")
       assert has_element?(view, "#ranking li:nth-child(2)", "Bob")
       assert has_element?(view, "#unranked", "Eva")
+      assert has_element?(view, "#unranked", "1 acierto de 1")
 
       {:ok, view, _} =
         view
@@ -196,6 +226,18 @@ defmodule Finanfluencer.PredictionsTest do
 
       assert has_element?(view, "#predictions [data-status=wrong]")
       refute has_element?(view, "#predictions [data-status=right]")
+    end
+
+    test "the predictions can be filtered by influencer", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/predictions")
+      view |> form("#channel-form", channel: "Eva") |> render_change()
+      assert_patch(view, ~p"/predictions?channel=Eva")
+      assert has_element?(view, "#channel-form option[selected]", "Eva")
+      assert has_element?(view, "#predictions", "Eva")
+      refute has_element?(view, "#predictions", "Bob")
+
+      view |> form("#channel-form", channel: "") |> render_change()
+      assert has_element?(view, "#predictions", "Bob")
     end
 
     test "the predictions can be filtered", %{conn: conn} do
