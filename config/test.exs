@@ -33,5 +33,7 @@ config :phoenix,
 
 config :finanfluencer,
   start_worker: false,
+  update_prices: false,
+  prices_req_options: [plug: {Req.Test, Finanfluencer.Prices}, retry: false],
   youtube: Finanfluencer.FakeYouTube,
   summarizer: Finanfluencer.FakeSummarizer

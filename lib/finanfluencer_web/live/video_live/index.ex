@@ -228,6 +228,7 @@ defmodule FinanfluencerWeb.VideoLive.Index do
     ~H"""
     <Layouts.app flash={@flash} admin?={@admin?} usage={@usage}>
       <.admin_tabs :if={@admin?} current={:videos} queue={@queue} />
+      <.public_tabs :if={!@admin?} current={:opinions} />
 
       <.form :if={@admin?} for={@form} id="add-video" phx-submit="add">
         <label for="url" class="mb-2 block font-semibold">{gettext("Resumir un vídeo de YouTube")}</label>

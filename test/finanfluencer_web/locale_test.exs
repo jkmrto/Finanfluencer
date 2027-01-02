@@ -94,6 +94,8 @@ defmodule FinanfluencerWeb.LocaleTest do
     po = Expo.PO.parse_file!("priv/gettext/en/LC_MESSAGES/default.po")
 
     for message <- po.messages do
+      # Gettext guesses these from similar texts, so they need a check.
+      refute Expo.Message.has_flag?(message, "fuzzy"), inspect(message.msgid)
       texts = if is_map(message.msgstr), do: Map.values(message.msgstr), else: [message.msgstr]
       for text <- texts, do: assert(IO.iodata_to_binary(text) != "", inspect(message.msgid))
     end
