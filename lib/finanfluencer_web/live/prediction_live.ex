@@ -2,14 +2,18 @@ defmodule FinanfluencerWeb.PredictionLive do
   use FinanfluencerWeb, :live_view
 
   import FinanfluencerWeb.VideoComponents
-  alias Finanfluencer.{Predictions, Videos}
+  alias Finanfluencer.{Predictions, Prices, Videos}
 
   @kinds %{"direction" => :direction, "target" => :target}
   @statuses %{"open" => [:open], "checked" => [:right, :wrong]}
 
   @impl true
   def mount(_params, _session, socket) do
-    if connected?(socket), do: Videos.subscribe()
+    if connected?(socket) do
+      Videos.subscribe()
+      Prices.subscribe()
+    end
+
     {:ok, assign(socket, page_title: gettext("Predicciones"))}
   end
 
@@ -27,7 +31,7 @@ defmodule FinanfluencerWeb.PredictionLive do
   end
 
   @impl true
-  def handle_info({:video_changed, _id}, socket), do: {:noreply, load(socket)}
+  def handle_info(_changed, socket), do: {:noreply, load(socket)}
 
   defp load(%{assigns: %{topic: topic, kind: kind, status: status, channel: channel}} = socket) do
     all = Predictions.list()
@@ -41,7 +45,13 @@ defmodule FinanfluencerWeb.PredictionLive do
       end)
 
     names = MapSet.new(all, & &1.topic.name)
-    assign(socket, predictions: shown, topics: Enum.filter(Videos.topics(), &(&1 in names)))
+
+    socket
+    |> assign(empty?: shown == [], topics: Enum.filter(Videos.topics(), &(&1 in names)))
+    |> stream(:predictions, Enum.with_index(shown),
+      reset: true,
+      dom_id: fn {_prediction, index} -> "prediction-#{index}" end
+    )
   end
 
   defp list_path(assigns, changes) do
@@ -72,7 +82,10 @@ defmodule FinanfluencerWeb.PredictionLive do
         :for={{label, path, current?} <- @options}
         patch={path}
         aria-current={current? && "page"}
-        class={["btn btn-sm", if(current?, do: "btn-neutral", else: "btn-ghost")]}
+        class={[
+          "rounded-md px-3 py-1.5 text-xs font-semibold transition-colors",
+          if(current?, do: "bg-neutral text-neutral-content", else: "hover:bg-base-200")
+        ]}
       >
         {label}
       </.link>
@@ -176,13 +189,14 @@ defmodule FinanfluencerWeb.PredictionLive do
         <.link patch={list_path(assigns, channel: nil)} class="link">{gettext("Ver las de todos")}</.link>
       </p>
 
-      <p :if={@predictions == []} id="predictions-empty" class="mt-8 text-base-content/70">
+      <p :if={@empty?} id="predictions-empty" class="mt-8 text-base-content/70">
         {gettext("No hay predicciones.")}
       </p>
 
-      <ul id="predictions" class="mt-4 divide-y divide-base-300">
+      <ul id="predictions" phx-update="stream" class="mt-4 divide-y divide-base-300">
         <li
-          :for={prediction <- @predictions}
+          :for={{id, {prediction, _index}} <- @streams.predictions}
+          id={id}
           class="grid gap-x-6 gap-y-2 py-4 sm:grid-cols-[1fr_13rem]"
         >
           <div class="min-w-0 space-y-1.5">

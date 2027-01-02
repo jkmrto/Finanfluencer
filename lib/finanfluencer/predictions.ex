@@ -72,8 +72,8 @@ defmodule Finanfluencer.Predictions do
   defp calls(videos, prices) do
     opinions =
       for video <- by_date(videos),
-          topic <- video.topics,
-          topic.guest in [nil, ""] and Video.opinion?(topic) and is_map_key(prices, topic.name),
+          topic <- own_views(video),
+          is_map_key(prices, topic.name),
           {period, _} <- @periods,
           stance = Map.fetch!(topic, period),
           stance not in [nil, :not_stated],
@@ -87,6 +87,13 @@ defmodule Finanfluencer.Predictions do
       |> Enum.reject(&(&1.stance == :neutral))
       |> Enum.map(&check(&1, prices[name]))
     end)
+  end
+
+  # Claude could return the same topic twice.
+  defp own_views(video) do
+    video.topics
+    |> Enum.filter(&(&1.guest in [nil, ""] and Video.opinion?(&1)))
+    |> Enum.uniq_by(& &1.name)
   end
 
   defp by_date(videos),

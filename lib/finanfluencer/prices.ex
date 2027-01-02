@@ -19,6 +19,10 @@ defmodule Finanfluencer.Prices do
   }
 
   @years 5
+  @pubsub Finanfluencer.PubSub
+
+  @doc "Sends `:prices_changed` after every update."
+  def subscribe, do: Phoenix.PubSub.subscribe(@pubsub, "prices")
 
   @doc "Saves the new prices of every topic. The last saved day is read again, as it may have been open."
   def update do
@@ -29,19 +33,22 @@ defmodule Finanfluencer.Prices do
         {:ok, prices} ->
           rows = for {date, close} <- prices, do: %{topic: topic, date: date, close: close}
 
-          for chunk <- Enum.chunk_every(rows, 500),
-              do:
-                Repo.insert_all(Price, chunk,
-                  on_conflict: {:replace, [:close]},
-                  conflict_target: [:topic, :date]
-                )
+          # All or none, as the next update only asks for what follows the last saved day.
+          Repo.transaction(fn ->
+            for chunk <- Enum.chunk_every(rows, 500),
+                do:
+                  Repo.insert_all(Price, chunk,
+                    on_conflict: {:replace, [:close]},
+                    conflict_target: [:topic, :date]
+                  )
+          end)
 
         {:error, reason} ->
           Logger.warning("No prices for #{topic}: #{inspect(reason)}")
       end
     end
 
-    :ok
+    Phoenix.PubSub.broadcast(@pubsub, "prices", :prices_changed)
   end
 
   @doc "Every price, as `%{topic => %{date => close}}`."

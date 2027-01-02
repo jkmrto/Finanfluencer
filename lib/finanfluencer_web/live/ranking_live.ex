@@ -2,20 +2,34 @@ defmodule FinanfluencerWeb.RankingLive do
   use FinanfluencerWeb, :live_view
 
   import FinanfluencerWeb.VideoComponents
-  alias Finanfluencer.{Predictions, Videos}
+  alias Finanfluencer.{Predictions, Prices, Videos}
 
   @impl true
   def mount(_params, _session, socket) do
-    if connected?(socket), do: Videos.subscribe()
+    if connected?(socket) do
+      Videos.subscribe()
+      Prices.subscribe()
+    end
+
     {:ok, socket |> assign(page_title: gettext("Quién acierta más")) |> load()}
   end
 
   @impl true
-  def handle_info({:video_changed, _id}, socket), do: {:noreply, load(socket)}
+  def handle_info(_changed, socket), do: {:noreply, load(socket)}
 
   defp load(socket) do
     {ranked, rest} = Predictions.list() |> Predictions.ranking() |> Enum.split_with(& &1.ranked?)
-    assign(socket, ranked: Enum.with_index(ranked, 1), rest: rest)
+
+    socket
+    |> assign(ranked?: ranked != [], rest?: rest != [])
+    |> stream(:ranked, Enum.with_index(ranked, 1),
+      reset: true,
+      dom_id: fn {_row, position} -> "ranked-#{position}" end
+    )
+    |> stream(:rest, Enum.with_index(rest, 1),
+      reset: true,
+      dom_id: fn {_row, index} -> "unranked-#{index}" end
+    )
   end
 
   defp percent(count, total), do: round(count / total * 100)
@@ -33,14 +47,18 @@ defmodule FinanfluencerWeb.RankingLive do
         )}
       </p>
 
-      <p :if={@ranked == []} id="ranking-empty" class="mt-8 text-base-content/70">
+      <p :if={!@ranked?} id="ranking-empty" class="mt-8 text-base-content/70">
         {gettext("Todavía nadie tiene %{count} predicciones comprobadas.",
           count: Predictions.min_calls()
         )}
       </p>
 
-      <ol :if={@ranked != []} id="ranking" class="mt-6 max-w-3xl space-y-3">
-        <li :for={{row, position} <- @ranked} class="rounded-lg border border-base-300 p-4">
+      <ol id="ranking" phx-update="stream" class="mt-6 max-w-3xl space-y-3">
+        <li
+          :for={{id, {row, position}} <- @streams.ranked}
+          id={id}
+          class="rounded-lg border border-base-300 p-4"
+        >
           <div class="flex items-baseline gap-3">
             <span class="text-lg font-bold text-base-content/60 tabular-nums">{position}</span>
             <h2 class="min-w-0 flex-1 font-semibold break-words">
@@ -86,13 +104,17 @@ defmodule FinanfluencerWeb.RankingLive do
         </li>
       </ol>
 
-      <section :if={@rest != []} id="unranked" class="mt-8 max-w-3xl">
+      <section id="unranked" class={["mt-8 max-w-3xl", !@rest? && "hidden"]}>
         <h2 class="font-semibold">{gettext("Sin posición todavía")}</h2>
         <p class="mt-1 text-sm text-base-content/70">
           {gettext("Hacen falta %{count} predicciones comprobadas.", count: Predictions.min_calls())}
         </p>
-        <ul class="mt-2 divide-y divide-base-300 text-sm">
-          <li :for={row <- @rest} class="flex flex-wrap justify-between gap-x-6 gap-y-1 py-2">
+        <ul id="unranked-list" phx-update="stream" class="mt-2 divide-y divide-base-300 text-sm">
+          <li
+            :for={{id, {row, _index}} <- @streams.rest}
+            id={id}
+            class="flex flex-wrap justify-between gap-x-6 gap-y-1 py-2"
+          >
             <.link navigate={~p"/predictions?#{[channel: row.channel]}"} class="link">{row.channel}</.link>
             <span class="text-base-content/70">
               {gettext("%{checked} comprobadas, %{open} pendientes",

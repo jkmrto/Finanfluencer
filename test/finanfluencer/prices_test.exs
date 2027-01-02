@@ -29,7 +29,9 @@ defmodule Finanfluencer.PricesTest do
 
   test "saves the closes, replaces the last one and survives failures" do
     respond([{~D[2026-12-29], 100}, {~D[2026-12-30], nil}, {~D[2026-12-31], 110.5}])
+    Prices.subscribe()
     assert Prices.update() == :ok
+    assert_receive :prices_changed
     assert Prices.all() == %{"Gold" => %{~D[2026-12-29] => 100.0, ~D[2026-12-31] => 110.5}}
 
     respond([{~D[2026-12-31], 120}])

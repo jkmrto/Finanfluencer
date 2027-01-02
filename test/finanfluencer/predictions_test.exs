@@ -72,6 +72,34 @@ defmodule Finanfluencer.PredictionsTest do
     assert results() == []
   end
 
+  test "counts a topic once per video" do
+    prices([{~D[2025-01-01], 100.0}])
+    topic = %{name: "Gold", short_term: :bullish, long_term: :not_stated, view: "v", seconds: 1}
+
+    %Video{youtube_id: "twice"}
+    |> Video.changeset(%{
+      status: :done,
+      channel: "Ana",
+      published_on: ~D[2025-01-01],
+      topics: [topic, %{topic | short_term: :bearish}]
+    })
+    |> Repo.insert!()
+
+    assert [%{stance: :bullish}] = Predictions.list()
+  end
+
+  test "open pages follow the prices", %{conn: conn} do
+    prices([{~D[2025-01-01], 100.0}])
+    say(~D[2025-01-01], :bullish)
+    {:ok, view, _} = live(conn, ~p"/predictions")
+    assert has_element?(view, "#predictions [data-status=open]")
+
+    prices([{~D[2025-04-01], 110.0}, {~D[2025-04-02], 110.0}])
+    Phoenix.PubSub.broadcast(Finanfluencer.PubSub, "prices", :prices_changed)
+    _ = :sys.get_state(view.pid)
+    assert has_element?(view, "#predictions [data-status=right]")
+  end
+
   describe "exact prices" do
     defp target(date, price, attrs \\ %{}) do
       target =
