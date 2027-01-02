@@ -34,6 +34,17 @@ defmodule Finanfluencer.Videos.Video do
       field :seconds, :integer
     end
 
+    # Exact prices that the speaker expects an asset to reach.
+    embeds_many :targets, Target, primary_key: false, on_replace: :delete do
+      field :topic, :string
+      field :price, :float
+      field :deadline, :date
+      field :statement, :string
+      field :statement_en, :string
+      field :guest, :string
+      field :seconds, :integer
+    end
+
     timestamps(type: :utc_datetime)
   end
 
@@ -56,6 +67,13 @@ defmodule Finanfluencer.Videos.Video do
     ])
     |> cast_embed(:points, with: &point_changeset/2)
     |> cast_embed(:topics, with: &topic_changeset/2)
+    |> cast_embed(:targets, with: &target_changeset/2)
+  end
+
+  defp target_changeset(target, attrs) do
+    target
+    |> cast(attrs, [:topic, :price, :deadline, :statement, :statement_en, :guest, :seconds])
+    |> validate_required([:topic, :price, :statement, :seconds])
   end
 
   defp point_changeset(point, attrs) do

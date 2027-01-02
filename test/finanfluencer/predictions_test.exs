@@ -72,6 +72,66 @@ defmodule Finanfluencer.PredictionsTest do
     assert results() == []
   end
 
+  describe "exact prices" do
+    defp target(date, price, attrs \\ %{}) do
+      target =
+        Map.merge(%{topic: "Gold", price: price, statement: "t #{price}", seconds: 1}, attrs)
+
+      %Video{youtube_id: "#{System.unique_integer([:positive])}"}
+      |> Video.changeset(%{status: :done, channel: "Ana", published_on: date, targets: [target]})
+      |> Repo.insert!()
+    end
+
+    setup do
+      prices([
+        {~D[2025-01-01], 100.0},
+        {~D[2025-02-01], 120.0},
+        {~D[2025-03-01], 80.0},
+        {~D[2025-04-01], 200.0}
+      ])
+
+      :ok
+    end
+
+    test "are right once a close reaches them, and wrong after the deadline" do
+      target(~D[2025-01-01], 115)
+      target(~D[2025-01-01], 85)
+      target(~D[2025-01-01], 130, %{deadline: ~D[2025-03-10]})
+      # Only reached on the last day, whose close may not be final.
+      target(~D[2025-01-01], 190)
+
+      assert Map.new(Predictions.list(), &{&1.price, {&1.status, &1.reached, &1.due}}) == %{
+               115.0 => {:right, ~D[2025-02-01], ~D[2026-01-01]},
+               85.0 => {:right, ~D[2025-03-01], ~D[2026-01-01]},
+               130.0 => {:wrong, nil, ~D[2025-03-10]},
+               190.0 => {:open, nil, ~D[2026-01-01]}
+             }
+    end
+
+    test "leave out guests, other units, and repeats that are still to be seen" do
+      target(~D[2025-01-01], 9000)
+      target(~D[2025-01-01], 150, %{guest: "Eva"})
+      target(~D[2025-01-01], 115)
+      target(~D[2025-01-05], 116)
+      assert [%{price: 115.0}] = Predictions.list()
+
+      target(~D[2025-03-01], 115)
+      assert [%{price: 115.0}, %{price: 115.0}] = Predictions.list()
+    end
+
+    test "are shown apart and do not count for the position", %{conn: conn} do
+      target(~D[2025-01-01], 115)
+
+      assert [%{total: 0, targets: 1, targets_hit: 1}] =
+               Predictions.list() |> Predictions.ranking()
+
+      {:ok, view, _} = live(conn, ~p"/predictions?kind=target")
+      assert has_element?(view, "#predictions", "t 115")
+      {:ok, view, _} = live(conn, ~p"/predictions?kind=direction")
+      assert has_element?(view, "#predictions-empty")
+    end
+  end
+
   describe "pages" do
     # The price rises by 1 every day, so Ana is always right and Bob never is.
     setup do

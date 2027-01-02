@@ -2,4 +2,4 @@ Traversal.FileModule: Directory Traversal in `File.mkdir_p!`,lib/finanfluencer/t
 Traversal.FileModule: Directory Traversal in `File.read!`,lib/finanfluencer/youtube.ex:109,6485DC8
 Traversal.FileModule: Directory Traversal in `File.read!`,lib/finanfluencer/youtube.ex:121,2E4F05F
 Traversal.FileModule: Directory Traversal in `File.stream!`,lib/finanfluencer/youtube.ex:90,3FAD25C
-Traversal.FileModule: Directory Traversal in `File.write!`,lib/finanfluencer/summarizer.ex:117,373D188
+Traversal.FileModule: Directory Traversal in `File.write!`,lib/finanfluencer/summarizer.ex:136,2B15A4C

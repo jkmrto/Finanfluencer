@@ -8,6 +8,7 @@ defmodule Finanfluencer.ClaudeUsage do
   alias Finanfluencer.Settings
 
   @max_age_minutes 10
+  @redo_week_limit 70
   @pubsub Finanfluencer.PubSub
 
   def start_link(_), do: GenServer.start_link(__MODULE__, nil, name: __MODULE__)
@@ -18,13 +19,19 @@ defmodule Finanfluencer.ClaudeUsage do
   @doc "Returns `{:ok, %{session: window, week: window}}` or `{:error, message}`."
   def get, do: GenServer.call(__MODULE__, :get, :infinity)
 
-  @doc "Returns `:ok` while the plan has room for videos, leaving the rest for other uses."
-  def check_room do
+  @doc """
+  Returns `:ok` while the plan has room for videos, leaving the rest for other uses. Doing
+  videos again also stops at #{@redo_week_limit}% of the week, and carries on in the next one.
+  """
+  def check_room(redo? \\ false) do
     limit = Settings.get().session_limit
 
     case get() do
       {:ok, %{session: %{percent: percent}}} when percent >= limit ->
         {:error, "Límite de uso para vídeos alcanzado: #{percent} % de la sesión de 5 horas."}
+
+      {:ok, %{week: %{percent: percent}}} when redo? and percent >= @redo_week_limit ->
+        {:error, "Límite de uso semanal para rehacer vídeos alcanzado: #{percent} %."}
 
       {:ok, _usage} ->
         :ok

@@ -322,6 +322,12 @@ defmodule FinanfluencerWeb.VideoComponents do
       else: topic.headline
   end
 
+  @doc "Such as 3,530, or 3.530 in Spanish."
+  def number(number) do
+    separator = if Gettext.get_locale(FinanfluencerWeb.Gettext) == "es", do: ".", else: ","
+    number |> round() |> to_string() |> String.replace(~r/\B(?=(\d{3})+$)/, separator)
+  end
+
   @doc "Such as +4.2 %, or +4,2 % in Spanish."
   def change_text(change) do
     sign = if change > 0, do: "+", else: ""

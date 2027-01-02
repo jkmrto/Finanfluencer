@@ -181,6 +181,24 @@ defmodule FinanfluencerWeb.AdminTest do
     assert Videos.get_video(video.id).status == :done
   end
 
+  test "doing videos again leaves part of the week free", %{video: video} do
+    {:ok, usage} = Finanfluencer.FakeSummarizer.usage()
+    on_exit(fn -> ClaudeUsage.put(usage) end)
+    Videos.process(video.id)
+    assert [%{price: 5000.0, deadline: nil}] = Videos.get_video!(video.id).targets
+    assert Videos.redo_all() == 1
+
+    put_usage(put_in(usage.week.percent, 70))
+    assert Videos.process(video.id) == :paused
+    assert %{redo: true, status: :done} = Videos.get_video!(video.id)
+
+    {:ok, new} = Videos.add_video("https://youtu.be/aaaaaaaaaaa")
+    assert %{status: :done} = Videos.process(new.id)
+
+    put_usage(put_in(usage.week.percent, 69))
+    assert %{redo: false, error: nil} = Videos.process(video.id)
+  end
+
   # Reading it back waits until it is saved and announced.
   defp put_usage(usage) do
     ClaudeUsage.put(usage)

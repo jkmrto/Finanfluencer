@@ -60,10 +60,22 @@ defmodule FinanfluencerWeb.RankingLive do
           </div>
           <div class="mt-3 flex flex-wrap justify-between gap-x-6 gap-y-1 text-sm">
             <.link
-              navigate={~p"/predictions?#{[channel: row.channel, status: "checked"]}"}
+              navigate={
+                ~p"/predictions?#{[channel: row.channel, kind: "direction", status: "checked"]}"
+              }
               class="link"
             >
               {gettext("%{hits} aciertos de %{total}", hits: row.hits, total: row.total)}
+            </.link>
+            <.link
+              :if={row.targets > 0}
+              navigate={~p"/predictions?#{[channel: row.channel, kind: "target", status: "checked"]}"}
+              class="link"
+            >
+              {gettext("Precios exactos: %{hits} de %{total}",
+                hits: row.targets_hit,
+                total: row.targets
+              )}
             </.link>
             <span class="text-base-content/70">
               {gettext("Diciendo siempre que sube: %{percent} %",
@@ -96,6 +108,11 @@ defmodule FinanfluencerWeb.RankingLive do
         <p>
           {gettext(
             "La marca de la barra es lo que se habría acertado diciendo siempre que el precio sube. Quien no la supera no ha mejorado eso."
+          )}
+        </p>
+        <p>
+          {gettext(
+            "Los precios exactos van aparte y no cambian la posición. Aciertan si el cierre llega a ese precio dentro del plazo, que es de un año si no dijo otro."
           )}
         </p>
         <p>

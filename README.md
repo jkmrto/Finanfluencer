@@ -29,6 +29,12 @@ in Spanish. Headlines saved before they had an English version are translated wi
 
     fly ssh console -u app -C "/app/bin/finanfluencer rpc 'IO.inspect(Finanfluencer.Videos.translate_headlines())'"
 
+## Predictions
+
+Opinions and exact prices are checked against the market in `/predictions` and `/ranking`. After
+changing what Claude looks for, `Finanfluencer.Videos.redo_all()` summarizes every video again.
+It uses a good part of the Claude plan, so it stops at 70% of the week and carries on in the next one.
+
 ## Fly.io
 
 Merging into `main` publishes the app once the checks pass. This uses the secret `FLY_API_TOKEN` of

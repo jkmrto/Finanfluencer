@@ -4,6 +4,7 @@ defmodule FinanfluencerWeb.PredictionLive do
   import FinanfluencerWeb.VideoComponents
   alias Finanfluencer.{Predictions, Videos}
 
+  @kinds %{"direction" => :direction, "target" => :target}
   @statuses %{"open" => [:open], "checked" => [:right, :wrong]}
 
   @impl true
@@ -18,6 +19,7 @@ defmodule FinanfluencerWeb.PredictionLive do
      socket
      |> assign(
        topic: if(params["topic"] in Videos.topics(), do: params["topic"]),
+       kind: if(is_map_key(@kinds, params["kind"]), do: params["kind"]),
        status: if(is_map_key(@statuses, params["status"]), do: params["status"]),
        channel: if(is_binary(params["channel"]), do: params["channel"])
      )
@@ -27,13 +29,14 @@ defmodule FinanfluencerWeb.PredictionLive do
   @impl true
   def handle_info({:video_changed, _id}, socket), do: {:noreply, load(socket)}
 
-  defp load(%{assigns: %{topic: topic, status: status, channel: channel}} = socket) do
+  defp load(%{assigns: %{topic: topic, kind: kind, status: status, channel: channel}} = socket) do
     all = Predictions.list()
 
     shown =
       Enum.filter(all, fn prediction ->
         topic in [nil, prediction.topic.name] and
           channel in [nil, prediction.video.channel] and
+          (kind == nil or prediction.kind == @kinds[kind]) and
           (status == nil or prediction.status in @statuses[status])
       end)
 
@@ -45,7 +48,12 @@ defmodule FinanfluencerWeb.PredictionLive do
     query =
       for {key, value} <-
             Keyword.merge(
-              [topic: assigns.topic, status: assigns.status, channel: assigns.channel],
+              [
+                topic: assigns.topic,
+                kind: assigns.kind,
+                status: assigns.status,
+                channel: assigns.channel
+              ],
               changes
             ),
           value,
@@ -86,12 +94,19 @@ defmodule FinanfluencerWeb.PredictionLive do
         {outcome_text(@prediction.status)}
       </p>
       <p class="text-xs text-base-content/70">
-        <%= if @prediction.status == :open do %>
+        <%= if @prediction.kind == :target do %>
+          {target_text(@prediction)}
+          <span :if={@prediction.status == :open} class="block">
+            {gettext("Ahora está en %{price}", price: number(@prediction.last))}
+          </span>
+        <% end %>
+        <%= if @prediction.kind == :direction and @prediction.status == :open do %>
           {gettext("Se comprueba el %{date}", date: date_text(@prediction.due))}
           <span :if={@prediction.change} class="block">
             {gettext("De momento, %{change}", change: change_text(@prediction.change))}
           </span>
-        <% else %>
+        <% end %>
+        <%= if @prediction.kind == :direction and @prediction.status != :open do %>
           {gettext("%{change} hasta el %{date}",
             change: change_text(@prediction.change),
             date: date_text(@prediction.due)
@@ -101,6 +116,15 @@ defmodule FinanfluencerWeb.PredictionLive do
     </div>
     """
   end
+
+  defp target_text(%{status: :right, reached: date}),
+    do: gettext("Llegó el %{date}", date: date_text(date))
+
+  defp target_text(%{status: :wrong, due: due}),
+    do: gettext("No llegó antes del %{date}", date: date_text(due))
+
+  defp target_text(%{status: :open, due: due}),
+    do: gettext("Tiene hasta el %{date}", date: date_text(due))
 
   defp outcome_icon(:right), do: "hero-check-circle-mini"
   defp outcome_icon(:wrong), do: "hero-x-circle-mini"
@@ -127,6 +151,14 @@ defmodule FinanfluencerWeb.PredictionLive do
           options={[
             {gettext("Todos los activos"), list_path(assigns, topic: nil), @topic == nil}
             | Enum.map(@topics, &{topic_name(&1), list_path(assigns, topic: &1), &1 == @topic})
+          ]}
+        />
+        <.filter
+          label={gettext("Filtrar por tipo")}
+          options={[
+            {gettext("Todo"), list_path(assigns, kind: nil), @kind == nil},
+            {gettext("Sube o baja"), list_path(assigns, kind: "direction"), @kind == "direction"},
+            {gettext("Precio exacto"), list_path(assigns, kind: "target"), @kind == "target"}
           ]}
         />
         <.filter
@@ -157,10 +189,17 @@ defmodule FinanfluencerWeb.PredictionLive do
             <p class="flex flex-wrap items-center gap-x-2 gap-y-1">
               <span class="text-sm font-semibold">{topic_name(prediction.topic.name)}</span>
               <.stance
+                :if={prediction.kind == :direction}
                 label={term(prediction.period)}
                 value={prediction.stance}
                 topic={prediction.topic.name}
               />
+              <span
+                :if={prediction.kind == :target}
+                class="rounded-md bg-base-200 px-2 py-0.5 text-xs font-semibold tabular-nums"
+              >
+                {gettext("Precio")}: {number(prediction.price)}
+              </span>
             </p>
             <.link navigate={~p"/videos/#{prediction.video}"} class="block hover:underline">
               {headline(prediction.topic) || prediction.topic.view}
