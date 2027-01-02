@@ -51,6 +51,14 @@ window.addEventListener("click", e => {
   player.scrollIntoView({block: "nearest"})
 })
 
+// The server renders the language, so the page loads again with the new one.
+window.addEventListener("phx:set-locale", e => {
+  const locale = e.target.dataset.locale
+  const age = locale === "system" ? 0 : 60 * 60 * 24 * 365
+  document.cookie = `locale=${locale}; path=/; max-age=${age}; samesite=lax`
+  window.location.replace(window.location.pathname + window.location.search)
+})
+
 // connect if there are any LiveViews on the page
 // A deploy changed the styles or scripts while the page was open.
 window.addEventListener("phx:reload", () => window.location.reload())

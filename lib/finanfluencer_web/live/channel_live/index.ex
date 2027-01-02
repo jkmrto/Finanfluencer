@@ -14,7 +14,7 @@ defmodule FinanfluencerWeb.ChannelLive.Index do
     {:ok,
      socket
      |> assign(
-       page_title: "Canales",
+       page_title: gettext("Canales"),
        url: "",
        months: "12",
        error: nil
@@ -25,8 +25,12 @@ defmodule FinanfluencerWeb.ChannelLive.Index do
   @impl true
   def handle_event("add", %{"url" => url, "months" => months}, socket) do
     case Channels.add_channel(url, String.to_integer(months)) do
-      {:ok, _} -> {:noreply, socket |> assign(url: "", error: nil) |> load_channels()}
-      {:error, message} -> {:noreply, assign(socket, url: url, months: months, error: message)}
+      {:ok, _} ->
+        {:noreply, socket |> assign(url: "", error: nil) |> load_channels()}
+
+      {:error, message} ->
+        {:noreply,
+         assign(socket, url: url, months: months, error: translate_error({message, []}))}
     end
   end
 
@@ -54,12 +58,9 @@ defmodule FinanfluencerWeb.ChannelLive.Index do
     )
   end
 
-  defp period(1), do: "Último mes"
-  defp period(3), do: "Últimos 3 meses"
-  defp period(12), do: "Último año"
-
-  defp videos(1), do: "1 vídeo"
-  defp videos(count), do: "#{count} vídeos"
+  defp period(1), do: gettext("Último mes")
+  defp period(3), do: gettext("Últimos 3 meses")
+  defp period(12), do: gettext("Último año")
 
   @impl true
   def render(assigns) do
@@ -69,7 +70,9 @@ defmodule FinanfluencerWeb.ChannelLive.Index do
 
       <div>
         <form id="add-channel" phx-submit="add">
-          <label for="channel-url" class="mb-2 block font-semibold">Seguir un canal de YouTube</label>
+          <label for="channel-url" class="mb-2 block font-semibold">{gettext(
+            "Seguir un canal de YouTube"
+          )}</label>
           <div class="flex flex-col gap-2 sm:flex-row">
             <input
               type="text"
@@ -83,7 +86,7 @@ defmodule FinanfluencerWeb.ChannelLive.Index do
               aria-describedby={if @error, do: "channel-error", else: "channel-help"}
               class={["input w-full sm:flex-1", @error && "input-error"]}
             />
-            <select name="months" aria-label="Periodo" class="select w-full sm:w-44">
+            <select name="months" aria-label={gettext("Periodo")} class="select w-full sm:w-44">
               <option
                 :for={months <- Channels.periods()}
                 value={months}
@@ -92,17 +95,22 @@ defmodule FinanfluencerWeb.ChannelLive.Index do
                 {period(months)}
               </option>
             </select>
-            <button class="btn btn-primary" phx-disable-with="Añadiendo...">Analizar</button>
+            <button class="btn btn-primary" phx-disable-with={gettext("Añadiendo...")}>{gettext(
+              "Analizar"
+            )}</button>
           </div>
           <p :if={@error} id="channel-error" class="mt-2 text-sm text-error">{@error}</p>
           <p id="channel-help" class="mt-2 text-sm text-base-content/70">
-            Se resume un vídeo por semana, sin contar tutoriales. Después, todos los nuevos.
-            Un año son hasta 53 vídeos y puede agotar tu límite de Claude.
+            {gettext(
+              "Se resume un vídeo por semana, sin contar tutoriales. Después, todos los nuevos. Un año son hasta 53 vídeos y puede agotar tu límite de Claude."
+            )}
           </p>
         </form>
 
-        <h2 class="mt-10 text-xl font-bold">Canales que sigues</h2>
-        <p :if={@channels == []} class="mt-4 text-base-content/70">Todavía no sigues ningún canal.</p>
+        <h2 class="mt-10 text-xl font-bold">{gettext("Canales que sigues")}</h2>
+        <p :if={@channels == []} class="mt-4 text-base-content/70">
+          {gettext("Todavía no sigues ningún canal.")}
+        </p>
 
         <ul id="channels" class="mt-2 divide-y divide-base-300">
           <li
@@ -122,16 +130,26 @@ defmodule FinanfluencerWeb.ChannelLive.Index do
                 <span :if={!@done[channel.name]}>{channel.name || channel.path}</span>
               </h3>
               <p class="text-sm text-base-content/70">
-                {videos(Map.get(@done, channel.name, 0))} con resumen
+                {ngettext(
+                  "1 vídeo con resumen",
+                  "%{count} vídeos con resumen",
+                  Map.get(@done, channel.name, 0)
+                )}
                 <span :if={channel.status == :ready && channel.added}>
-                  · {videos(channel.added)} en la última búsqueda
+                  · {ngettext(
+                    "1 vídeo en la última búsqueda",
+                    "%{count} vídeos en la última búsqueda",
+                    channel.added
+                  )}
                 </span>
               </p>
               <p :if={channel.status == :searching} class="mt-1 flex items-center gap-2 text-sm">
-                <span class="loading loading-spinner loading-xs"></span> Buscando vídeos...
+                <span class="loading loading-spinner loading-xs"></span> {gettext(
+                  "Buscando vídeos..."
+                )}
               </p>
               <p :if={channel.status == :failed} class="mt-1 text-sm break-words text-error">
-                {channel.error}
+                {translate_error({channel.error, []})}
               </p>
             </div>
             <div class="flex shrink-0 gap-2">
@@ -141,15 +159,15 @@ defmodule FinanfluencerWeb.ChannelLive.Index do
                 phx-value-id={channel.id}
                 class="btn btn-sm"
               >
-                Reintentar
+                {gettext("Reintentar")}
               </button>
               <button
                 phx-click="delete"
                 phx-value-id={channel.id}
-                data-confirm="¿Dejar de seguir este canal? Sus vídeos se conservan."
+                data-confirm={gettext("¿Dejar de seguir este canal? Sus vídeos se conservan.")}
                 class="btn btn-ghost btn-sm text-error"
               >
-                Dejar de seguir
+                {gettext("Dejar de seguir")}
               </button>
             </div>
           </li>

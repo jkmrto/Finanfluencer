@@ -11,7 +11,7 @@ defmodule FinanfluencerWeb.VideoLive.Index do
     {:ok,
      socket
      |> assign(
-       page_title: "Qué esperan los influencers",
+       page_title: gettext("Qué esperan los influencers"),
        form: to_form(%{"url" => ""}),
        error: nil
      )}
@@ -32,7 +32,8 @@ defmodule FinanfluencerWeb.VideoLive.Index do
         {:noreply, push_navigate(socket, to: ~p"/admin/videos/#{video}")}
 
       {:error, message} ->
-        {:noreply, assign(socket, form: to_form(%{"url" => url}), error: message)}
+        {:noreply,
+         assign(socket, form: to_form(%{"url" => url}), error: translate_error({message, []}))}
     end
   end
 
@@ -134,7 +135,7 @@ defmodule FinanfluencerWeb.VideoLive.Index do
         monday = Date.add(first, 7 * index),
         monday.day <= 7,
         not long? or rem(monday.month, 3) == 1 do
-      label = if long? and monday.month == 1, do: monday.year, else: spanish_month(monday)
+      label = if long? and monday.month == 1, do: monday.year, else: month_name(monday)
       {label, Float.round(index / max(weeks, 1) * 100, 2)}
     end
   end
@@ -146,10 +147,12 @@ defmodule FinanfluencerWeb.VideoLive.Index do
   end
 
   defp outlook_hint do
-    "Corto: los 3 meses siguientes al vídeo. Largo: a partir de ahí. Las opiniones de más de " <>
-      "4 semanas aparecen atenuadas y no cuentan en el resumen por activo. Pasa el cursor por " <>
-      "el resumen, o púlsalo, para ver quién lo dice. Pulsa una opinión para abrir su vídeo, o " <>
-      "un nombre para ver cómo ha cambiado."
+    gettext(
+      "Corto: los 3 meses siguientes al vídeo. Largo: a partir de ahí. Las opiniones de más de " <>
+        "4 semanas aparecen atenuadas y no cuentan en el resumen por activo. Pasa el cursor por " <>
+        "el resumen, o púlsalo, para ver quién lo dice. Pulsa una opinión para abrir su vídeo, o " <>
+        "un nombre para ver cómo ha cambiado."
+    )
   end
 
   attr :first, Date, required: true
@@ -171,8 +174,10 @@ defmodule FinanfluencerWeb.VideoLive.Index do
     >
       <div class="flex items-center justify-between gap-2">
         <p class="font-semibold">
-          Semana del <span id="week">{spanish_date(@week)}</span>
-          <span :if={@week == @last} class="hidden font-normal text-base-content/70 sm:inline">(la más reciente)</span>
+          {gettext("Semana del")} <span id="week">{date_text(@week)}</span>
+          <span :if={@week == @last} class="hidden font-normal text-base-content/70 sm:inline">{gettext(
+            "(la más reciente)"
+          )}</span>
         </p>
         <div class="flex gap-2">
           <button
@@ -181,7 +186,7 @@ defmodule FinanfluencerWeb.VideoLive.Index do
             disabled={@index == 0}
             class="btn btn-sm"
           >
-            Anterior
+            {gettext("Anterior")}
           </button>
           <button
             phx-click="week"
@@ -189,7 +194,7 @@ defmodule FinanfluencerWeb.VideoLive.Index do
             disabled={@index == @max}
             class="btn btn-sm"
           >
-            Siguiente
+            {gettext("Siguiente")}
           </button>
         </div>
       </div>
@@ -200,8 +205,8 @@ defmodule FinanfluencerWeb.VideoLive.Index do
           min="0"
           max={@max}
           value={@index}
-          aria-label="Semana"
-          aria-valuetext={"Semana del #{spanish_date(@week)}"}
+          aria-label={gettext("Semana")}
+          aria-valuetext={"#{gettext("Semana del")} #{date_text(@week)}"}
           class="range range-primary range-sm w-full"
         />
         <div class="relative mx-2 h-5 text-xs text-base-content/70" aria-hidden="true">
@@ -225,7 +230,7 @@ defmodule FinanfluencerWeb.VideoLive.Index do
       <.admin_tabs :if={@admin?} current={:videos} queue={@queue} />
 
       <.form :if={@admin?} for={@form} id="add-video" phx-submit="add">
-        <label for="url" class="mb-2 block font-semibold">Resumir un vídeo de YouTube</label>
+        <label for="url" class="mb-2 block font-semibold">{gettext("Resumir un vídeo de YouTube")}</label>
         <div class="flex flex-col gap-2 sm:flex-row">
           <input
             type="text"
@@ -239,25 +244,30 @@ defmodule FinanfluencerWeb.VideoLive.Index do
             aria-describedby={@error && "url-error"}
             class={["input w-full sm:flex-1", @error && "input-error"]}
           />
-          <button class="btn btn-primary" phx-disable-with="Añadiendo...">Resumir</button>
+          <button class="btn btn-primary" phx-disable-with={gettext("Añadiendo...")}>{gettext(
+            "Resumir"
+          )}</button>
         </div>
         <p :if={@error} id="url-error" class="mt-2 text-sm text-error">{@error}</p>
       </.form>
 
       <section :if={@outlook != []} class="contents" aria-labelledby="outlook-heading">
         <h2 id="outlook-heading" class={["text-xl font-bold", @admin? && "mt-10"]}>
-          {if @picked && @week != @last_week, do: "Qué esperaban", else: "Qué esperan"}
+          {if @picked && @week != @last_week,
+            do: gettext("Qué esperaban"),
+            else: gettext("Qué esperan")}
         </h2>
         <p class="relative mt-1 text-sm text-base-content/70">
-          La última opinión de cada influencer sobre cada activo.
+          {gettext("La última opinión de cada influencer sobre cada activo.")}
           <.hint id="outlook-hint" text={outlook_hint()} class="left-0 w-80 max-w-full" />
         </p>
         <.week_line first={@first_week} last={@last_week} week={@week} />
         <.consensus outlook={@rows} topics={topics_with_views(@outlook)} date={@date} />
         <.outlook_table outlook={@rows} topics={topics_with_views(@outlook)} date={@date} />
         <p class="mt-4 text-sm text-base-content/70">
-          Resúmenes hechos con IA a partir de vídeos públicos de YouTube. Pueden contener errores
-          y no son consejos de inversión.
+          {gettext(
+            "Resúmenes hechos con IA a partir de vídeos públicos de YouTube. Pueden contener errores y no son consejos de inversión."
+          )}
         </p>
       </section>
 
@@ -268,11 +278,11 @@ defmodule FinanfluencerWeb.VideoLive.Index do
 
   defp video_list(assigns) do
     ~H"""
-    <nav class="mt-10 flex flex-wrap gap-2" aria-label="Filtrar por activo">
+    <nav class="mt-10 flex flex-wrap gap-2" aria-label={gettext("Filtrar por activo")}>
       <.link
         :for={
           {label, topic} <- [
-            {"Todos los vídeos", nil} | Enum.map(Videos.topics(), &{spanish_topic(&1), &1})
+            {gettext("Todos los vídeos"), nil} | Enum.map(Videos.topics(), &{topic_name(&1), &1})
           ]
         }
         patch={table_path(assigns, topic: topic)}
@@ -284,16 +294,23 @@ defmodule FinanfluencerWeb.VideoLive.Index do
     </nav>
 
     <p :if={@picked} id="week-filter" class="mt-4 text-sm">
-      Vídeos de la semana del {spanish_date(@picked)}.
-      <.link patch={table_path(assigns, week: nil)} class="link">Ver todas las semanas</.link>
+      {gettext("Vídeos de la semana del %{date}.", date: date_text(@picked))}
+      <.link patch={table_path(assigns, week: nil)} class="link">{gettext("Ver todas las semanas")}</.link>
     </p>
 
     <p :if={@entries == []} class="mt-8 text-base-content/70">
       {cond do
-        @topic && @picked -> "Ningún vídeo de esa semana opina sobre #{spanish_topic(@topic)}."
-        @topic -> "Todavía ningún vídeo opina sobre #{spanish_topic(@topic)}."
-        @picked -> "No hay vídeos esa semana."
-        true -> "Todavía no hay vídeos. Pega un enlace arriba para tener el primer resumen."
+        @topic && @picked ->
+          gettext("Ningún vídeo de esa semana opina sobre %{topic}.", topic: topic_name(@topic))
+
+        @topic ->
+          gettext("Todavía ningún vídeo opina sobre %{topic}.", topic: topic_name(@topic))
+
+        @picked ->
+          gettext("No hay vídeos esa semana.")
+
+        true ->
+          gettext("Todavía no hay vídeos. Pega un enlace arriba para tener el primer resumen.")
       end}
     </p>
 
@@ -322,7 +339,7 @@ defmodule FinanfluencerWeb.VideoLive.Index do
               <p class="line-clamp-2 text-sm">{video.summary}</p>
               <div class="flex flex-wrap gap-x-6 gap-y-2 pt-1">
                 <div :for={topic <- video.topics} class="flex items-center gap-2">
-                  <span class="text-xs font-semibold whitespace-nowrap">{spanish_topic(topic.name)}</span>
+                  <span class="text-xs font-semibold whitespace-nowrap">{topic_name(topic.name)}</span>
                   <.stances topic={topic} />
                 </div>
               </div>

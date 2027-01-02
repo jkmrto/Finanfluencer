@@ -10,6 +10,7 @@ defmodule FinanfluencerWeb.Router do
     plug :put_root_layout, html: {FinanfluencerWeb.Layouts, :root}
     plug :protect_from_forgery
     plug :put_secure_browser_headers
+    plug FinanfluencerWeb.Locale
   end
 
   pipeline :api do
@@ -19,7 +20,8 @@ defmodule FinanfluencerWeb.Router do
   scope "/", FinanfluencerWeb do
     pipe_through :browser
 
-    live_session :public, on_mount: {FinanfluencerWeb.Admin, :public} do
+    live_session :public,
+      on_mount: [FinanfluencerWeb.Locale, {FinanfluencerWeb.Admin, :public}] do
       live "/", VideoLive.Index
       live "/videos/:id", VideoLive.Show
       live "/influencers/:channel", InfluencerLive
@@ -37,7 +39,7 @@ defmodule FinanfluencerWeb.Router do
   scope "/admin", FinanfluencerWeb do
     pipe_through [:hide_when_closed, :browser, :require_login]
 
-    live_session :admin, on_mount: {FinanfluencerWeb.Admin, :admin} do
+    live_session :admin, on_mount: [FinanfluencerWeb.Locale, {FinanfluencerWeb.Admin, :admin}] do
       live "/", VideoLive.Index
       live "/videos/:id", VideoLive.Show
       live "/channels", ChannelLive.Index

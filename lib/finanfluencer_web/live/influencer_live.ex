@@ -5,7 +5,6 @@ defmodule FinanfluencerWeb.InfluencerLive do
   alias Finanfluencer.Videos
   alias Finanfluencer.Videos.Timeline
 
-  @lanes [short_term: "Corto plazo", long_term: "Largo plazo"]
   @lane_height 104
   @level_top %{bullish: 14, neutral: 40, bearish: 66}
 
@@ -81,21 +80,28 @@ defmodule FinanfluencerWeb.InfluencerLive do
 
   @impl true
   def render(assigns) do
-    assigns = assign(assigns, lanes: Enum.with_index(@lanes), chart_height: 2 * @lane_height)
+    assigns =
+      assign(assigns,
+        lanes:
+          Enum.with_index(for period <- [:short_term, :long_term], do: {period, term(period)}),
+        chart_height: 2 * @lane_height
+      )
 
     ~H"""
     <Layouts.app flash={@flash}>
       <div>
-        <.link navigate={~p"/"} class="link text-sm">Todos los influencers</.link>
+        <.link navigate={~p"/"} class="link text-sm">{gettext("Todos los influencers")}</.link>
         <h1 class="mt-4 text-2xl font-bold leading-tight text-balance">{@channel}</h1>
 
         <p :if={@topics == []} class="mt-6 text-base-content/70">
-          Todavía no hay opiniones propias de este influencer. Las de sus invitados no se incluyen aquí.
+          {gettext(
+            "Todavía no hay opiniones propias de este influencer. Las de sus invitados no se incluyen aquí."
+          )}
         </p>
 
         <div :if={@topic}>
           <p class="mt-1 text-sm text-base-content/70">
-            Cómo cambia su opinión sobre cada activo. No incluye las de sus invitados.
+            {gettext("Cómo cambia su opinión sobre cada activo. No incluye las de sus invitados.")}
           </p>
 
           <section class="contents" aria-labelledby="travel-date">
@@ -105,14 +111,14 @@ defmodule FinanfluencerWeb.InfluencerLive do
             >
               <div class="flex items-center justify-between gap-2">
                 <h2 class="font-bold sm:text-lg">
-                  Qué pensaba el <span id="travel-date">{spanish_date(@date)}</span>
+                  {gettext("Qué pensaba el")} <span id="travel-date">{date_text(@date)}</span>
                 </h2>
                 <div class="flex gap-2">
                   <button phx-click="previous" disabled={@date == @first} class="btn btn-sm">
-                    Anterior
+                    {gettext("Anterior")}
                   </button>
                   <button phx-click="next" disabled={@date == @last} class="btn btn-sm">
-                    Siguiente
+                    {gettext("Siguiente")}
                   </button>
                 </div>
               </div>
@@ -123,13 +129,13 @@ defmodule FinanfluencerWeb.InfluencerLive do
                   min="0"
                   max={Date.diff(@last, @first)}
                   value={Date.diff(@date, @first)}
-                  aria-label="Fecha"
-                  aria-valuetext={spanish_date(@date)}
+                  aria-label={gettext("Fecha")}
+                  aria-valuetext={date_text(@date)}
                   class="range range-primary range-sm w-full"
                 />
                 <div class="flex justify-between text-xs text-base-content/70">
-                  <span>{spanish_date(@first)}</span>
-                  <span>{spanish_date(@last)}</span>
+                  <span>{date_text(@first)}</span>
+                  <span>{date_text(@last)}</span>
                 </div>
               </form>
             </div>
@@ -141,7 +147,7 @@ defmodule FinanfluencerWeb.InfluencerLive do
                   @views[topic] && old?(@views[topic].video, @date) && "opacity-60 hover:opacity-100"
                 ]}
               >
-                <h3 class="font-semibold">{spanish_topic(topic)}</h3>
+                <h3 class="font-semibold">{topic_name(topic)}</h3>
                 <%= if entry = @views[topic] do %>
                   <.stances topic={entry.topic} />
                   <.link navigate={~p"/videos/#{entry.video}"} class="block text-sm hover:underline">
@@ -151,20 +157,20 @@ defmodule FinanfluencerWeb.InfluencerLive do
                     {age(Date.diff(@date, entry.video.published_on))}
                   </p>
                 <% else %>
-                  <p class="text-sm text-base-content/70">Todavía no había opinado</p>
+                  <p class="text-sm text-base-content/70">{gettext("Todavía no había opinado")}</p>
                 <% end %>
               </div>
             </div>
           </section>
 
-          <nav class="mt-10 flex flex-wrap gap-2" aria-label="Activo">
+          <nav class="mt-10 flex flex-wrap gap-2" aria-label={gettext("Activo")}>
             <.link
               :for={topic <- @topics}
               patch={~p"/influencers/#{@channel}?#{[topic: topic]}"}
               aria-current={topic == @topic && "page"}
               class={["btn btn-sm", if(topic == @topic, do: "btn-neutral", else: "btn-ghost")]}
             >
-              {spanish_topic(topic)}
+              {topic_name(topic)}
             </.link>
           </nav>
 
@@ -202,7 +208,7 @@ defmodule FinanfluencerWeb.InfluencerLive do
                     <%= for {entry, x} <- @positions, stance = Map.fetch!(entry.topic, horizon), stance != :not_stated do %>
                       <.link
                         navigate={~p"/videos/#{entry.video}"}
-                        aria-label={"#{label}, #{spanish_date(entry.video.published_on)}: #{stance_text(stance, @topic)}. #{entry.topic.headline}"}
+                        aria-label={"#{label}, #{date_text(entry.video.published_on)}: #{stance_text(stance, @topic)}. #{entry.topic.headline}"}
                         class="peer absolute z-10 flex size-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full hover:bg-base-content/10"
                         style={"left: #{x}%; top: #{top(lane, stance)}px"}
                         data-stance={stance}
@@ -211,7 +217,7 @@ defmodule FinanfluencerWeb.InfluencerLive do
                       </.link>
                       <div class="pointer-events-none absolute inset-x-0 top-full z-20 mt-7 hidden bg-base-100 text-sm [.peer:hover+&]:block [.peer:focus-visible+&]:block">
                         <span class="font-semibold">
-                          {spanish_date(entry.video.published_on)} · {label}: {stance_text(
+                          {date_text(entry.video.published_on)} · {label}: {stance_text(
                             stance,
                             @topic
                           )}
@@ -222,17 +228,21 @@ defmodule FinanfluencerWeb.InfluencerLive do
                   <% end %>
                 </div>
                 <div class="flex justify-between text-xs text-base-content/70">
-                  <span>{spanish_date(@first)}</span>
-                  <span>{spanish_date(@last)}</span>
+                  <span>{date_text(@first)}</span>
+                  <span>{date_text(@last)}</span>
                 </div>
                 <p class="mt-3 text-sm text-base-content/70">
-                  Pasa el cursor por un punto para ver la opinión, o púlsalo para abrir el vídeo.
+                  {gettext(
+                    "Pasa el cursor por un punto para ver la opinión, o púlsalo para abrir el vídeo."
+                  )}
                 </p>
               </div>
             </div>
           </div>
 
-          <h2 class="mt-10 text-xl font-bold">Opiniones, de la más reciente a la más antigua</h2>
+          <h2 class="mt-10 text-xl font-bold">
+            {gettext("Opiniones, de la más reciente a la más antigua")}
+          </h2>
           <ol id="timeline" class="mt-2 divide-y divide-base-300">
             <li :for={entry <- Enum.reverse(@entries)}>
               <.link
@@ -240,7 +250,7 @@ defmodule FinanfluencerWeb.InfluencerLive do
                 class="group grid gap-x-4 gap-y-1.5 py-4 sm:grid-cols-[6rem_1fr]"
               >
                 <span class="text-sm text-base-content/70 tabular-nums">
-                  {spanish_date(entry.video.published_on)}
+                  {date_text(entry.video.published_on)}
                 </span>
                 <span class="space-y-1.5">
                   <span class="block group-hover:underline">{entry.topic.headline || entry.topic.view}</span>
@@ -249,10 +259,7 @@ defmodule FinanfluencerWeb.InfluencerLive do
                     :for={{horizon, from, to} <- entry.changes}
                     class="block text-sm font-semibold"
                   >
-                    Cambio a {if horizon == :short_term, do: "corto", else: "largo"} plazo: de {stance_text(
-                      from,
-                      @topic
-                    )} a {stance_text(to, @topic)}
+                    {change_text(horizon, stance_text(from, @topic), stance_text(to, @topic))}
                   </span>
                 </span>
               </.link>
@@ -264,9 +271,15 @@ defmodule FinanfluencerWeb.InfluencerLive do
     """
   end
 
-  defp age(0), do: "Dicho ese mismo día"
-  defp age(1), do: "Dicho el día anterior"
-  defp age(days), do: "Dicho #{days} días antes"
+  defp change_text(:short_term, from, to),
+    do: gettext("Cambio a corto plazo: de %{from} a %{to}", from: from, to: to)
+
+  defp change_text(:long_term, from, to),
+    do: gettext("Cambio a largo plazo: de %{from} a %{to}", from: from, to: to)
+
+  defp age(0), do: gettext("Dicho ese mismo día")
+  defp age(1), do: gettext("Dicho el día anterior")
+  defp age(days), do: gettext("Dicho %{days} días antes", days: days)
 
   defp lane_height, do: @lane_height
   defp top(lane, stance), do: lane * @lane_height + @level_top[stance] + 12

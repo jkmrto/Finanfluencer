@@ -39,6 +39,7 @@ defmodule FinanfluencerWeb do
   def controller do
     quote do
       use Phoenix.Controller, formats: [:html, :json]
+      use Gettext, backend: FinanfluencerWeb.Gettext
 
       import Plug.Conn
 
@@ -77,6 +78,8 @@ defmodule FinanfluencerWeb do
 
   defp html_helpers do
     quote do
+      use Gettext, backend: FinanfluencerWeb.Gettext
+
       # HTML escaping functionality
       import Phoenix.HTML
       # Core UI components

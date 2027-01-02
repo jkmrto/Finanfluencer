@@ -10,14 +10,14 @@ defmodule FinanfluencerWeb.SessionHTML do
         action={~p"/admin/login"}
         class="mx-auto mt-8 max-w-sm space-y-4"
       >
-        <h1 class="text-xl font-bold">Entrar</h1>
+        <h1 class="text-xl font-bold">{gettext("Entrar")}</h1>
         <p :if={@error} id="login-error" role="alert" class="text-sm text-error">{@error}</p>
         <label class="block">
-          <span class="mb-1 block font-semibold">Usuario</span>
+          <span class="mb-1 block font-semibold">{gettext("Usuario")}</span>
           <input type="text" name="username" autocomplete="username" required class="input w-full" />
         </label>
         <label class="block">
-          <span class="mb-1 block font-semibold">Contraseña</span>
+          <span class="mb-1 block font-semibold">{gettext("Contraseña")}</span>
           <input
             type="password"
             name="password"
@@ -26,7 +26,7 @@ defmodule FinanfluencerWeb.SessionHTML do
             class="input w-full"
           />
         </label>
-        <button class="btn btn-primary w-full">Entrar</button>
+        <button class="btn btn-primary w-full">{gettext("Entrar")}</button>
       </.form>
     </Layouts.app>
     """

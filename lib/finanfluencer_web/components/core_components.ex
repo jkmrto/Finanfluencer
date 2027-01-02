@@ -27,6 +27,7 @@ defmodule FinanfluencerWeb.CoreComponents do
 
   """
   use Phoenix.Component
+  use Gettext, backend: FinanfluencerWeb.Gettext
 
   alias Phoenix.LiveView.JS
 
@@ -474,22 +475,23 @@ defmodule FinanfluencerWeb.CoreComponents do
     )
   end
 
+  # Messages from outside the web, listed here so that `mix gettext.extract` finds them.
+  gettext_noop("Escribe un número.")
+  gettext_noop("Debe estar entre 0 y 100.")
+  gettext_noop("Eso no es un enlace a un canal de YouTube.")
+  gettext_noop("Eso no es un enlace a un vídeo de YouTube.")
+  gettext_noop("Error inesperado. Mira el registro del servidor.")
+  gettext_noop("Claude ha tardado demasiado en responder.")
+  gettext_noop("YouTube ha tardado demasiado en responder.")
+  gettext_noop("YouTube no ofrece los subtítulos originales de este vídeo.")
+
+  gettext_noop("YouTube no ha devuelto los subtítulos. Puede que esté limitando las peticiones.")
+
   @doc """
-  Translates an error message using gettext.
+  Translates an error message. Those with details, such as an exit code, stay as they are.
   """
   def translate_error({msg, opts}) do
-    # You can make use of gettext to translate error messages by
-    # uncommenting and adjusting the following code:
-
-    # if count = opts[:count] do
-    #   Gettext.dngettext(FinanfluencerWeb.Gettext, "errors", msg, msg, count, opts)
-    # else
-    #   Gettext.dgettext(FinanfluencerWeb.Gettext, "errors", msg, opts)
-    # end
-
-    Enum.reduce(opts, msg, fn {key, value}, acc ->
-      String.replace(acc, "%{#{key}}", fn _ -> to_string(value) end)
-    end)
+    Gettext.gettext(FinanfluencerWeb.Gettext, msg, opts)
   end
 
   @doc """
