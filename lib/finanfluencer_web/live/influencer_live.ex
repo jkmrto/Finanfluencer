@@ -93,6 +93,14 @@ defmodule FinanfluencerWeb.InfluencerLive do
         <.link navigate={~p"/"} class="link text-sm">{gettext("Todos los influencers")}</.link>
         <h1 class="mt-4 text-2xl font-bold leading-tight text-balance">{@channel}</h1>
 
+        <.link
+          id="predictions-link"
+          navigate={~p"/predictions?#{[channel: @channel]}"}
+          class="link text-sm"
+        >
+          {gettext("Sus predicciones y si acertó")}
+        </.link>
+
         <p :if={@topics == []} class="mt-6 text-base-content/70">
           {gettext(
             "Todavía no hay opiniones propias de este influencer. Las de sus invitados no se incluyen aquí."

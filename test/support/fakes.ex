@@ -65,6 +65,17 @@ defmodule Finanfluencer.FakeSummarizer do
     {:ok,
      %{
        summary: "The speaker expects gold to rise.",
+       targets: [
+         %{
+           "topic" => "Gold",
+           "price" => 5000,
+           "deadline" => "",
+           "statement" => "El oro llegará a 5.000 dólares",
+           "statement_en" => "Gold will reach 5,000 dollars",
+           "guest" => "",
+           "seconds" => 60
+         }
+       ],
        points: [%{"title" => "Rates", "detail" => "Lower rates help.", "seconds" => 65}],
        topics: [
          %{

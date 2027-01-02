@@ -25,6 +25,8 @@ defmodule FinanfluencerWeb.Router do
       live "/", VideoLive.Index
       live "/videos/:id", VideoLive.Show
       live "/influencers/:channel", InfluencerLive
+      live "/predictions", PredictionLive
+      live "/ranking", RankingLive
     end
   end
 

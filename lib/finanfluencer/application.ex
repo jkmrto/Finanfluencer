@@ -18,7 +18,7 @@ defmodule Finanfluencer.Application do
         Finanfluencer.ClaudeUsage,
         # Start to serve requests, typically the last entry
         FinanfluencerWeb.Endpoint
-      ] ++ worker() ++ checker()
+      ] ++ worker() ++ checker() ++ prices()
 
     # See https://elixir.hexdocs.pm/Supervisor.html
     # for other strategies and supported options
@@ -43,6 +43,12 @@ defmodule Finanfluencer.Application do
   defp checker do
     if Application.get_env(:finanfluencer, :check_channels, false),
       do: [Finanfluencer.Channels.Checker],
+      else: []
+  end
+
+  defp prices do
+    if Application.get_env(:finanfluencer, :update_prices, true),
+      do: [Finanfluencer.Prices.Updater],
       else: []
   end
 

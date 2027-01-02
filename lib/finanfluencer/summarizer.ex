@@ -4,6 +4,8 @@ defmodule Finanfluencer.Summarizer do
   alias Finanfluencer.{ChildEnv, ClaudeUsage, TmpDir}
 
   @timeout_seconds "300"
+  # Those with a price in a single unit, which the prompt gives.
+  @target_topics ["Gold", "S&P 500", "Bitcoin", "Dollar"]
   @stances ["bullish", "bearish", "neutral", "not_stated"]
 
   @prompt """
@@ -11,7 +13,7 @@ defmodule Finanfluencer.Summarizer do
   Write a 2-3 sentence summary and the 5 most important points, most important first.
 
   - Always write in the Spanish of Spain, whatever the language of the video, in every text field
-    except `headline_en`.
+    except `headline_en` and `statement_en`.
   - Be specific: keep the figures, names, assets and reasoning the speaker gives.
   - Attribute opinions and predictions to the speaker; do not present them as facts.
   - Skip sponsors, greetings and calls to subscribe.
@@ -61,6 +63,22 @@ defmodule Finanfluencer.Summarizer do
     - bearish: they expect it to end that period lower.
     - neutral: they expect it to move sideways, or say it could go either way.
     - not_stated: they give no view for that period. Do not infer one from the other period.
+
+  In `targets`, add each exact price that the speaker expects an asset to reach. It will be
+  checked against the market, so add only what they really predict. The list is often empty.
+
+  - Leave out supports, resistances and other levels to watch, prices that depend on a condition
+    ("if it loses 6,000, it goes to 5,500"), one of several scenarios they do not choose, past
+    prices, and forecasts of others that they do not say they share.
+  - Use only what the text says, never what you know about how prices moved afterwards.
+  - `price`: one number, in points for the S&P 500, in US dollars per ounce for gold, in US dollars
+    for Bitcoin and in points of the DXY index for the dollar. Leave out prices in any other unit,
+    or of an ETF, a future or a share. For a range, the end closest to the current price.
+  - `deadline`: the last day by which they expect it, as YYYY-MM-DD, worked out from the date the
+    video was published. An empty string if they do not say when.
+  - `statement`: the prediction in one sentence of at most 15 words, in plain Spanish, with its
+    price and its date if any. `statement_en`: the same in English.
+  - `guest` and `seconds`: as in `topics` and `points`.
   """
 
   @translate_prompt """
@@ -75,6 +93,7 @@ defmodule Finanfluencer.Summarizer do
     input = """
     Title: #{info.title}
     Channel: #{info.channel}
+    Published: #{info.published_on}
     Description: #{info.description}
 
     Transcript:
@@ -121,7 +140,13 @@ defmodule Finanfluencer.Summarizer do
 
   defp run_summary(dir, schema) do
     with {:ok, result} <- run_structured(dir, [@prompt], schema) do
-      {:ok, %{summary: result["summary"], points: result["points"], topics: result["topics"]}}
+      {:ok,
+       %{
+         summary: result["summary"],
+         points: result["points"],
+         topics: result["topics"],
+         targets: result["targets"]
+       }}
     end
   end
 
@@ -179,6 +204,19 @@ defmodule Finanfluencer.Summarizer do
           object(%{
             title: %{type: "string"},
             detail: %{type: "string"},
+            seconds: %{type: "integer", minimum: 0}
+          })
+      },
+      targets: %{
+        type: "array",
+        items:
+          object(%{
+            topic: %{type: "string", enum: @target_topics},
+            price: %{type: "number", exclusiveMinimum: 0},
+            deadline: %{type: "string"},
+            statement: %{type: "string"},
+            statement_en: %{type: "string"},
+            guest: %{type: "string"},
             seconds: %{type: "integer", minimum: 0}
           })
       },

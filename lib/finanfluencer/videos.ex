@@ -163,6 +163,9 @@ defmodule Finanfluencer.Videos do
     count
   end
 
+  @doc "Summarizes every finished video again. It takes a good part of the Claude plan."
+  def redo_all, do: redo(Repo.all(from v in Video, where: v.status == :done, select: v.id))
+
   @doc """
   Translates the headlines that are not in English yet, such as those from before they were
   asked for. Returns how many it translated, or the error that stopped it. Calling it again
@@ -254,7 +257,7 @@ defmodule Finanfluencer.Videos do
   end
 
   defp run(video) do
-    with :ok <- ClaudeUsage.check_room(),
+    with :ok <- ClaudeUsage.check_room(video.redo),
          {:ok, info} <- fetch(video),
          video = update!(video, info),
          {:ok, result} <- summarizer().summarize(info, topics()) do

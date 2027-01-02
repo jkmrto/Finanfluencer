@@ -54,7 +54,7 @@ defmodule FinanfluencerWeb.VideoComponents do
   def term(:short_term), do: gettext("Corto plazo")
   def term(:long_term), do: gettext("Largo plazo")
 
-  defp stance(assigns) do
+  def stance(assigns) do
     ~H"""
     <span class={[
       "inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold whitespace-nowrap",
@@ -322,6 +322,20 @@ defmodule FinanfluencerWeb.VideoComponents do
       else: topic.headline
   end
 
+  @doc "Such as 3,530, or 3.530 in Spanish."
+  def number(number) do
+    separator = if Gettext.get_locale(FinanfluencerWeb.Gettext) == "es", do: ".", else: ","
+    number |> round() |> to_string() |> String.replace(~r/\B(?=(\d{3})+$)/, separator)
+  end
+
+  @doc "Such as +4.2 %, or +4,2 % in Spanish."
+  def change_text(change) do
+    sign = if change > 0, do: "+", else: ""
+    number = :erlang.float_to_binary(change, decimals: 1)
+    comma? = Gettext.get_locale(FinanfluencerWeb.Gettext) == "es"
+    "#{sign}#{if comma?, do: String.replace(number, ".", ","), else: number} %"
+  end
+
   def date_text(nil), do: nil
 
   def date_text(date),
@@ -423,6 +437,43 @@ defmodule FinanfluencerWeb.VideoComponents do
   end
 
   attr :current, :atom, required: true
+
+  def public_tabs(assigns) do
+    ~H"""
+    <nav
+      id="public-tabs"
+      class="mb-8 flex gap-4 overflow-x-auto border-b whitespace-nowrap sm:gap-6 border-base-300"
+      aria-label={gettext("Secciones")}
+    >
+      <.link
+        :for={
+          {label, tab, path} <- [
+            {gettext("Opiniones"), :opinions, ~p"/"},
+            {gettext("Predicciones"), :predictions, ~p"/predictions"},
+            {gettext("Ranking"), :ranking, ~p"/ranking"}
+          ]
+        }
+        navigate={path}
+        aria-current={tab == @current && "page"}
+        class={tab_class(tab == @current)}
+      >
+        {label}
+      </.link>
+    </nav>
+    """
+  end
+
+  defp tab_class(current?) do
+    [
+      "border-b-2 pb-2 font-semibold transition-colors",
+      if(current?,
+        do: "border-primary",
+        else: "border-transparent text-base-content/70 hover:text-base-content"
+      )
+    ]
+  end
+
+  attr :current, :atom, required: true
   attr :queue, :any, required: true, doc: "from `Finanfluencer.Videos.queue_state/0`"
 
   def admin_tabs(assigns) do
@@ -441,13 +492,7 @@ defmodule FinanfluencerWeb.VideoComponents do
         }
         navigate={path}
         aria-current={tab == @current && "page"}
-        class={[
-          "border-b-2 pb-2 font-semibold",
-          if(tab == @current,
-            do: "border-primary",
-            else: "border-transparent text-base-content/70 hover:text-base-content"
-          )
-        ]}
+        class={tab_class(tab == @current)}
       >
         {label}<span :if={tab == :queue} class="sm:hidden">{gettext("Cola")}</span><span
           :if={tab == :queue}

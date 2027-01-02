@@ -68,6 +68,7 @@ defmodule Finanfluencer.MixProject do
       {:telemetry_poller, "~> 1.0"},
       {:gettext, "~> 1.1"},
       {:jason, "~> 1.2"},
+      {:req, "~> 0.5"},
       {:dns_cluster, "~> 0.3.1"},
       {:bandit, "~> 1.5"},
       {:mix_audit, "~> 2.1", only: [:dev, :test], runtime: false},
