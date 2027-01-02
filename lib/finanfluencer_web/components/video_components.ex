@@ -272,13 +272,12 @@ defmodule FinanfluencerWeb.VideoComponents do
       <span
         id={@id}
         role="tooltip"
+        phx-no-format
         class={[
           "invisible absolute top-full z-40 rounded-lg border border-base-300 bg-base-100 p-3 text-sm font-normal text-base-content opacity-0 shadow-lg transition-opacity group-focus-within/hint:visible group-focus-within/hint:opacity-100 group-hover/hint:visible group-hover/hint:opacity-100",
           @class
         ]}
-      >
-        {@text}
-      </span>
+      >{@text}</span>
     </span>
     """
   end
@@ -326,6 +325,17 @@ defmodule FinanfluencerWeb.VideoComponents do
   def number(number) do
     separator = if Gettext.get_locale(FinanfluencerWeb.Gettext) == "es", do: ".", else: ","
     number |> round() |> to_string() |> String.replace(~r/\B(?=(\d{3})+$)/, separator)
+  end
+
+  @doc "A closing price, with cents when they matter."
+  def close_text(close) when close >= 1000, do: number(close)
+
+  def close_text(close) do
+    text = :erlang.float_to_binary(close, decimals: 2)
+
+    if Gettext.get_locale(FinanfluencerWeb.Gettext) == "es",
+      do: String.replace(text, ".", ","),
+      else: text
   end
 
   @doc "Such as +4.2 %, or +4,2 % in Spanish."

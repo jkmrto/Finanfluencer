@@ -100,6 +100,20 @@ defmodule Finanfluencer.PredictionsTest do
     assert has_element?(view, "#predictions [data-status=right]")
   end
 
+  test "explains each result", %{conn: conn} do
+    prices([{~D[2025-01-01], 100.0}, {~D[2025-04-01], 110.5}, {~D[2025-04-02], 90.0}])
+    say(~D[2025-01-01], :bullish, :bearish)
+    {:ok, view, _} = live(conn, ~p"/predictions")
+
+    checked = "#predictions [data-status=right] [role=tooltip]"
+    assert has_element?(view, checked, "GC=F")
+    assert has_element?(view, checked, "1 ene 2025: 100,00. 1 abr 2025: 110,50 (+10,5 %).")
+    assert has_element?(view, checked, "dijo que subiría y subió")
+
+    open = "#predictions [data-status=open] [role=tooltip]"
+    assert has_element?(view, open, "Acertará si el 1 ene 2026 cierra por debajo de 100,00.")
+  end
+
   describe "exact prices" do
     defp target(date, price, attrs \\ %{}) do
       target =
@@ -155,6 +169,7 @@ defmodule Finanfluencer.PredictionsTest do
 
       {:ok, view, _} = live(conn, ~p"/predictions?kind=target")
       assert has_element?(view, "#predictions", "t 115")
+      assert has_element?(view, "#predictions [role=tooltip]", "lo pasó el 1 feb 2025")
       {:ok, view, _} = live(conn, ~p"/predictions?kind=direction")
       assert has_element?(view, "#predictions-empty")
     end

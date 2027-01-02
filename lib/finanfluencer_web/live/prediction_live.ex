@@ -101,11 +101,12 @@ defmodule FinanfluencerWeb.PredictionLive do
     """
   end
 
+  attr :id, :string, required: true
   attr :prediction, :map, required: true
 
   defp outcome(assigns) do
     ~H"""
-    <div class="text-sm sm:text-right" data-status={@prediction.status}>
+    <div class="relative self-start text-sm sm:text-right" data-status={@prediction.status}>
       <p class={[
         "inline-flex items-center gap-1 font-semibold",
         @prediction.status == :right && "text-emerald-800 dark:text-emerald-300",
@@ -113,6 +114,11 @@ defmodule FinanfluencerWeb.PredictionLive do
       ]}>
         <.icon name={outcome_icon(@prediction.status)} class="size-4" />
         {outcome_text(@prediction.status)}
+        <.hint
+          id={"why-#{@id}"}
+          text={why(@prediction)}
+          class="left-0 w-72 whitespace-pre-line text-left sm:right-0 sm:left-auto"
+        />
       </p>
       <p class="text-xs text-base-content/70">
         <%= if @prediction.kind == :target do %>
@@ -146,6 +152,95 @@ defmodule FinanfluencerWeb.PredictionLive do
 
   defp target_text(%{status: :open, due: due}),
     do: gettext("Tiene hasta el %{date}", date: date_text(due))
+
+  # What the prediction is compared with, the prices, and the reason for the result.
+  defp why(%{topic: %{name: topic}} = prediction) do
+    [
+      gettext("Se compara con: %{market}.", market: market(topic)),
+      prices_text(prediction),
+      reason(prediction)
+    ]
+    |> Enum.reject(&is_nil/1)
+    |> Enum.join("\n")
+  end
+
+  defp market("Gold"), do: gettext("el futuro del oro en Nueva York, en dólares por onza (GC=F)")
+  defp market("S&P 500"), do: gettext("el índice S&P 500 (^GSPC)")
+  defp market("Bitcoin"), do: gettext("el bitcoin en dólares (BTC-USD)")
+  defp market("Dollar"), do: gettext("el índice del dólar DXY (DX-Y.NYB)")
+
+  defp market("Emerging markets"),
+    do: gettext("el fondo cotizado de mercados emergentes de iShares (EEM)")
+
+  defp market(topic), do: topic_name(topic)
+
+  defp prices_text(%{change: nil}), do: nil
+
+  defp prices_text(%{kind: :direction} = prediction) do
+    until = if prediction.status == :open, do: gettext("ahora"), else: date_text(prediction.due)
+
+    gettext("%{from_date}: %{from}. %{until}: %{to} (%{change}).",
+      from_date: date_text(prediction.video.published_on),
+      from: close_text(prediction.from),
+      until: until,
+      to: close_text(prediction.to),
+      change: change_text(prediction.change)
+    )
+  end
+
+  defp prices_text(%{kind: :target} = prediction) do
+    gettext("%{from_date}: %{from}. Precio que dijo: %{price}.",
+      from_date: date_text(prediction.video.published_on),
+      from: close_text(prediction.from),
+      price: close_text(prediction.price)
+    )
+  end
+
+  defp reason(%{kind: :target, status: :right} = prediction),
+    do:
+      gettext("Acertó porque cerró en ese precio o lo pasó el %{date}.",
+        date: date_text(prediction.reached)
+      )
+
+  defp reason(%{kind: :target, status: :wrong} = prediction),
+    do:
+      gettext("Falló porque ningún cierre llegó a ese precio hasta el %{date}.",
+        date: date_text(prediction.due)
+      )
+
+  defp reason(%{kind: :target} = prediction),
+    do:
+      gettext("Acertará si algún cierre llega a ese precio hasta el %{date}.",
+        date: date_text(prediction.due)
+      )
+
+  defp reason(%{stance: :bullish, status: :right}),
+    do: gettext("Acertó porque dijo que subiría y subió.")
+
+  defp reason(%{stance: :bullish, status: :wrong}),
+    do: gettext("Falló porque dijo que subiría y no subió.")
+
+  defp reason(%{stance: :bearish, status: :right}),
+    do: gettext("Acertó porque dijo que bajaría y bajó.")
+
+  defp reason(%{stance: :bearish, status: :wrong}),
+    do: gettext("Falló porque dijo que bajaría y no bajó.")
+
+  defp reason(%{from: nil}), do: nil
+
+  defp reason(%{stance: :bullish} = prediction),
+    do:
+      gettext("Acertará si el %{date} cierra por encima de %{price}.",
+        date: date_text(prediction.due),
+        price: close_text(prediction.from)
+      )
+
+  defp reason(%{stance: :bearish} = prediction),
+    do:
+      gettext("Acertará si el %{date} cierra por debajo de %{price}.",
+        date: date_text(prediction.due),
+        price: close_text(prediction.from)
+      )
 
   defp outcome_icon(:right), do: "hero-check-circle-mini"
   defp outcome_icon(:wrong), do: "hero-x-circle-mini"
@@ -239,7 +334,7 @@ defmodule FinanfluencerWeb.PredictionLive do
               · {date_text(prediction.video.published_on)}
             </p>
           </div>
-          <.outcome prediction={prediction} />
+          <.outcome id={id} prediction={prediction} />
         </li>
       </ul>
 
