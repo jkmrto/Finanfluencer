@@ -59,6 +59,8 @@ defmodule Finanfluencer.FakeSummarizer do
      %{session: %{percent: 24, resets_at: resets_at}, week: %{percent: 13, resets_at: resets_at}}}
   end
 
+  def translate(headlines), do: {:ok, Enum.map(headlines, &"EN #{&1}")}
+
   def summarize(_info, _topics) do
     {:ok,
      %{
@@ -69,7 +71,8 @@ defmodule Finanfluencer.FakeSummarizer do
            "name" => "Gold",
            "short_term" => "bearish",
            "long_term" => "bullish",
-           "headline" => "Up 10% by June",
+           "headline" => "Subirá un 10 %",
+           "headline_en" => "Up 10% by June",
            "guest" => "Eva Guest",
            "view" => "Up 10%.",
            "seconds" => 3605

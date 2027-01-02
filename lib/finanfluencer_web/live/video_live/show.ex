@@ -36,7 +36,7 @@ defmodule FinanfluencerWeb.VideoLive.Show do
   def handle_info({:video_changed, _id}, socket), do: {:noreply, socket}
 
   defp assign_video(socket, video) do
-    assign(socket, video: video, page_title: video.title || "Vídeo nuevo")
+    assign(socket, video: video, page_title: video.title || gettext("Vídeo nuevo"))
   end
 
   @impl true
@@ -44,8 +44,8 @@ defmodule FinanfluencerWeb.VideoLive.Show do
     ~H"""
     <Layouts.app flash={@flash} admin?={@admin?} usage={@usage}>
       <.link navigate={@home} class="link text-sm">{if @admin?,
-        do: "Todos los vídeos",
-        else: "Volver a la tabla"}</.link>
+        do: gettext("Todos los vídeos"),
+        else: gettext("Volver a la tabla")}</.link>
 
       <div class="mt-4 space-y-1">
         <h1 class="text-2xl font-bold leading-tight text-balance">
@@ -58,7 +58,7 @@ defmodule FinanfluencerWeb.VideoLive.Show do
         <iframe
           id="youtube-player"
           src={"https://www.youtube-nocookie.com/embed/#{@video.youtube_id}?enablejsapi=1"}
-          title="Reproductor de vídeo"
+          title={gettext("Reproductor de vídeo")}
           allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
           referrerpolicy="strict-origin-when-cross-origin"
           class="aspect-video w-full max-w-4xl rounded-lg bg-base-200"
@@ -73,14 +73,18 @@ defmodule FinanfluencerWeb.VideoLive.Show do
         <p class="max-w-prose text-lg leading-relaxed">{@video.summary}</p>
 
         <section :if={@video.topics != []} aria-labelledby="topics-heading">
-          <h2 id="topics-heading" class="text-xl font-bold">Qué espera de cada activo</h2>
+          <h2 id="topics-heading" class="text-xl font-bold">
+            {gettext("Qué espera de cada activo")}
+          </h2>
           <div class="mt-4 grid gap-4 sm:grid-cols-2">
             <div :for={topic <- @video.topics} class="rounded-lg border border-base-300 p-4">
               <div class="space-y-2">
-                <h3 class="font-semibold">{spanish_topic(topic.name)}</h3>
+                <h3 class="font-semibold">{topic_name(topic.name)}</h3>
                 <.stances topic={topic} />
               </div>
-              <p :if={topic.guest} class="mt-1 text-xs font-semibold">Invitado: {topic.guest}</p>
+              <p :if={topic.guest} class="mt-1 text-xs font-semibold">
+                {gettext("Invitado: %{guest}", guest: topic.guest)}
+              </p>
               <p class="mt-2 text-sm leading-relaxed">{topic.view}</p>
               <p class="mt-2"><.timestamp video={@video} seconds={topic.seconds} /></p>
             </div>
@@ -88,7 +92,7 @@ defmodule FinanfluencerWeb.VideoLive.Show do
         </section>
 
         <section aria-labelledby="points-heading">
-          <h2 id="points-heading" class="text-xl font-bold">Puntos principales</h2>
+          <h2 id="points-heading" class="text-xl font-bold">{gettext("Puntos principales")}</h2>
           <ol class="mt-4 space-y-6">
             <li
               :for={point <- @video.points}
@@ -109,14 +113,14 @@ defmodule FinanfluencerWeb.VideoLive.Show do
         class="mt-10 flex gap-2 border-t border-base-300 pt-4"
       >
         <button phx-click="retry" class="btn btn-sm">
-          {if @video.status == :failed, do: "Reintentar", else: "Resumir de nuevo"}
+          {if @video.status == :failed, do: gettext("Reintentar"), else: gettext("Resumir de nuevo")}
         </button>
         <button
           phx-click="delete"
-          data-confirm="¿Borrar este vídeo y su resumen?"
+          data-confirm={gettext("¿Borrar este vídeo y su resumen?")}
           class="btn btn-ghost btn-sm text-error"
         >
-          Borrar
+          {gettext("Borrar")}
         </button>
       </div>
     </Layouts.app>

@@ -11,7 +11,7 @@ defmodule FinanfluencerWeb.QueueLive.Index do
     {:ok,
      socket
      |> assign(
-       page_title: "Cola de procesamiento",
+       page_title: gettext("Cola de procesamiento"),
        settings: to_form(Settings.change(Settings.get()))
      )
      |> load_queue()}
@@ -29,7 +29,7 @@ defmodule FinanfluencerWeb.QueueLive.Index do
         {:noreply,
          socket
          |> assign(settings: to_form(Settings.change(settings)))
-         |> put_flash(:info, "Límite guardado")}
+         |> put_flash(:info, gettext("Límite guardado"))}
 
       {:error, changeset} ->
         {:noreply, assign(socket, settings: to_form(changeset))}
@@ -39,7 +39,9 @@ defmodule FinanfluencerWeb.QueueLive.Index do
   def handle_event("resume", _params, socket) do
     Videos.resume()
 
-    message = "Reintentando ahora. Si el límite sigue superado, la cola volverá a la pausa."
+    message =
+      gettext("Reintentando ahora. Si el límite sigue superado, la cola volverá a la pausa.")
+
     {:noreply, put_flash(socket, :info, message)}
   end
 
@@ -77,10 +79,10 @@ defmodule FinanfluencerWeb.QueueLive.Index do
       <.admin_tabs current={:queue} queue={@queue} />
 
       <div>
-        <h1 class="text-xl font-bold">Cola de procesamiento</h1>
+        <h1 class="text-xl font-bold">{gettext("Cola de procesamiento")}</h1>
 
         <p :if={@total == 0} id="queue-empty" class="mt-2 text-base-content/70">
-          No queda ningún vídeo por procesar.
+          {gettext("No queda ningún vídeo por procesar.")}
         </p>
 
         <div :if={@total > 0}>
@@ -90,19 +92,19 @@ defmodule FinanfluencerWeb.QueueLive.Index do
             class="mt-3 flex max-w-3xl flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-lg border border-base-300 bg-base-200 p-3 text-sm"
           >
             <div class="min-w-0 break-words">
-              <p class="font-semibold">En pausa</p>
-              <p>{@pause_reason}</p>
+              <p class="font-semibold">{gettext("En pausa")}</p>
+              <p>{@pause_reason && translate_error({@pause_reason, []})}</p>
               <p class="mt-1 text-base-content/70">
-                Se reintenta solo cada media hora. El límite se cambia más abajo.
+                {gettext("Se reintenta solo cada media hora. El límite se cambia más abajo.")}
               </p>
             </div>
             <button
               id="resume-queue"
               phx-click="resume"
-              phx-disable-with="Reanudando..."
+              phx-disable-with={gettext("Reanudando...")}
               class="btn btn-sm btn-primary"
             >
-              <.icon name="hero-play-mini" class="size-4" /> Reanudar ahora
+              <.icon name="hero-play-mini" class="size-4" /> {gettext("Reanudar ahora")}
             </button>
           </div>
           <p
@@ -112,7 +114,7 @@ defmodule FinanfluencerWeb.QueueLive.Index do
           >
             <span class="loading loading-spinner loading-xs mt-0.5 shrink-0"></span>
             <span class="min-w-0 break-words">
-              Procesando: {@current.title || "vídeo sin título todavía"}
+              {gettext("Procesando")}: {@current.title || gettext("vídeo sin título todavía")}
             </span>
           </p>
 
@@ -121,15 +123,17 @@ defmodule FinanfluencerWeb.QueueLive.Index do
               <thead class="bg-base-200">
                 <tr>
                   <th scope="col" class="px-3 py-2 text-left font-semibold">Influencer</th>
-                  <th scope="col" class="px-3 py-2 text-right font-semibold">Nuevos</th>
-                  <th scope="col" class="px-3 py-2 text-right font-semibold">Por rehacer</th>
+                  <th scope="col" class="px-3 py-2 text-right font-semibold">{gettext("Nuevos")}</th>
+                  <th scope="col" class="px-3 py-2 text-right font-semibold">
+                    {gettext("Por rehacer")}
+                  </th>
                   <th scope="col" class="px-3 py-2 text-right font-semibold">Total</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-base-300">
                 <tr :for={row <- @rows}>
                   <th scope="row" class="px-3 py-2 text-left font-normal break-words">
-                    {row.channel || "Sin identificar todavía"}
+                    {row.channel || gettext("Sin identificar todavía")}
                   </th>
                   <td class="px-3 py-2 text-right">{row.new}</td>
                   <td class="px-3 py-2 text-right">{row.redo}</td>
@@ -147,24 +151,28 @@ defmodule FinanfluencerWeb.QueueLive.Index do
             </table>
           </div>
           <p class="mt-3 text-sm text-base-content/70">
-            Los nuevos van primero. Los que se rehacen mantienen su resumen hasta tener el nuevo.
+            {gettext(
+              "Los nuevos van primero. Los que se rehacen mantienen su resumen hasta tener el nuevo."
+            )}
           </p>
         </div>
 
         <section :if={@failed != []} id="failed" class="mt-10 max-w-3xl">
           <div class="flex items-center justify-between gap-4">
             <h2 class="font-semibold text-error">
-              {if length(@failed) == 1,
-                do: "1 vídeo ha fallado",
-                else: "#{length(@failed)} vídeos han fallado"}
+              {ngettext("1 vídeo ha fallado", "%{count} vídeos han fallado", length(@failed))}
             </h2>
             <button
               id="retry-failed"
               phx-click="retry_failed"
-              data-confirm="Se resumirán de nuevo con tu plan de Claude, que puede llegar a su límite. ¿Continuar?"
+              data-confirm={
+                gettext(
+                  "Se resumirán de nuevo con tu plan de Claude, que puede llegar a su límite. ¿Continuar?"
+                )
+              }
               class="btn btn-sm"
             >
-              Reintentar
+              {gettext("Reintentar")}
             </button>
           </div>
           <ul class="mt-2 divide-y divide-base-300 text-sm">
@@ -172,7 +180,7 @@ defmodule FinanfluencerWeb.QueueLive.Index do
               <.link navigate={~p"/admin/videos/#{video}"} class="font-medium hover:underline">
                 {video.title || "youtu.be/#{video.youtube_id}"}
               </.link>
-              <p class="break-words text-base-content/70">{video.error}</p>
+              <p class="break-words text-base-content/70">{translate_error({video.error, []})}</p>
             </li>
           </ul>
         </section>

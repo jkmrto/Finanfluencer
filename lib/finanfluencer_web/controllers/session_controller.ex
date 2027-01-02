@@ -9,11 +9,14 @@ defmodule FinanfluencerWeb.SessionController do
     if Admin.valid_login?(username, password) do
       conn |> Admin.log_in() |> redirect(to: ~p"/admin")
     else
-      conn |> put_status(401) |> render_form("El usuario o la contraseña no son correctos.")
+      conn
+      |> put_status(401)
+      |> render_form(gettext("El usuario o la contraseña no son correctos."))
     end
   end
 
   def delete(conn, _params), do: conn |> Admin.log_out() |> redirect(to: ~p"/")
 
-  defp render_form(conn, error), do: render(conn, :new, page_title: "Entrar", error: error)
+  defp render_form(conn, error),
+    do: render(conn, :new, page_title: gettext("Entrar"), error: error)
 end

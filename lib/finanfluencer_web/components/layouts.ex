@@ -57,16 +57,17 @@ defmodule FinanfluencerWeb.Layouts do
             id="logout"
             href={~p"/admin/logout"}
             method="delete"
-            aria-label="Cerrar sesión"
-            title="Cerrar sesión"
+            aria-label={gettext("Cerrar sesión")}
+            title={gettext("Cerrar sesión")}
             class="group btn btn-ghost btn-sm transition-colors hover:border-error/30 hover:bg-error/10 hover:text-error max-sm:btn-square"
           >
             <.icon
               name="hero-arrow-right-start-on-rectangle-mini"
               class="size-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
             />
-            <span class="max-sm:hidden">Cerrar sesión</span>
+            <span class="max-sm:hidden">{gettext("Cerrar sesión")}</span>
           </.link>
+          <.locale_toggle />
           <.theme_toggle />
         </div>
       </div>
@@ -89,11 +90,11 @@ defmodule FinanfluencerWeb.Layouts do
         class="flex cursor-help items-center gap-x-1.5 gap-y-1 rounded-md px-1.5 py-1 transition-colors hover:bg-base-200 max-sm:flex-col-reverse max-sm:text-xs"
       >
         <.icon name="hero-bolt-mini" class="size-4 text-base-content/70 max-sm:hidden" />
-        <span class="sr-only">Uso de Claude en la sesión de 5 horas:</span>
+        <span class="sr-only">{gettext("Uso de Claude en la sesión de 5 horas:")}</span>
         <.async_result :let={usage} assign={@usage}>
           <:loading><span class="loading loading-spinner loading-xs"></span></:loading>
           <:failed>
-            <span aria-hidden="true">–</span><span class="sr-only">no disponible</span>
+            <span aria-hidden="true">–</span><span class="sr-only">{gettext("no disponible")}</span>
           </:failed>
           <span class="relative h-1.5 w-10 rounded-full bg-base-300 sm:h-2 sm:w-20" aria-hidden="true">
             <span
@@ -118,13 +119,16 @@ defmodule FinanfluencerWeb.Layouts do
         role="tooltip"
         class="pointer-events-none invisible absolute top-full right-0 z-40 mt-1 w-64 max-sm:inset-x-4 max-sm:w-auto rounded-lg border border-base-300 bg-base-100 p-3 opacity-0 shadow-lg transition-opacity group-focus-within/usage:visible group-focus-within/usage:opacity-100 group-hover/usage:visible group-hover/usage:opacity-100"
       >
-        <p class="font-semibold">Uso de tu plan de Claude</p>
+        <p class="font-semibold">{gettext("Uso de tu plan de Claude")}</p>
         <.async_result :let={usage} assign={@usage}>
-          <:loading>Consultando...</:loading>
-          <:failed>No se ha podido consultar.</:failed>
+          <:loading>{gettext("Consultando...")}</:loading>
+          <:failed>{gettext("No se ha podido consultar.")}</:failed>
           <dl class="mt-2 space-y-2">
             <div :for={
-              {label, window} <- [{"Sesión de 5 horas", usage.session}, {"Semana", usage.week}]
+              {label, window} <- [
+                {gettext("Sesión de 5 horas"), usage.session},
+                {gettext("Semana"), usage.week}
+              ]
             }>
               <dt class="flex justify-between">
                 {label} <span class="font-semibold tabular-nums">{window.percent} %</span>
@@ -133,8 +137,10 @@ defmodule FinanfluencerWeb.Layouts do
             </div>
           </dl>
           <p class="mt-2 border-t border-base-300 pt-2 text-xs text-base-content/70">
-            Los vídeos paran al {usage.limit} % de la sesión, en la marca de la barra. Se cambia
-            en la pestaña de la cola.
+            {gettext(
+              "Los vídeos paran al %{limit} % de la sesión, en la marca de la barra. Se cambia en la pestaña de la cola.",
+              limit: usage.limit
+            )}
           </p>
         </.async_result>
       </div>
@@ -146,10 +152,19 @@ defmodule FinanfluencerWeb.Layouts do
     minutes = DateTime.diff(resets_at, DateTime.utc_now(), :minute)
 
     cond do
-      minutes <= 0 -> "Ya se ha renovado"
-      minutes < 60 -> "Se renueva en #{minutes} min"
-      minutes < 24 * 60 -> "Se renueva en #{div(minutes, 60)} h #{rem(minutes, 60)} min"
-      true -> "Se renueva en #{div(minutes, 1440)} d #{minutes |> rem(1440) |> div(60)} h"
+      minutes <= 0 ->
+        gettext("Ya se ha renovado")
+
+      minutes < 60 ->
+        gettext("Se renueva en %{time}", time: "#{minutes} min")
+
+      minutes < 24 * 60 ->
+        gettext("Se renueva en %{time}", time: "#{div(minutes, 60)} h #{rem(minutes, 60)} min")
+
+      true ->
+        gettext("Se renueva en %{time}",
+          time: "#{div(minutes, 1440)} d #{minutes |> rem(1440) |> div(60)} h"
+        )
     end
   end
 
@@ -172,7 +187,7 @@ defmodule FinanfluencerWeb.Layouts do
       <.flash
         id="client-error"
         kind={:error}
-        title="No hay conexión"
+        title={gettext("No hay conexión")}
         phx-disconnected={
           show(".phx-client-error #client-error")
           |> JS.remove_attribute("hidden", to: ".phx-client-error #client-error")
@@ -180,14 +195,14 @@ defmodule FinanfluencerWeb.Layouts do
         phx-connected={hide("#client-error") |> JS.set_attribute({"hidden", ""})}
         hidden
       >
-        Intentando reconectar
+        {gettext("Intentando reconectar")}
         <.icon name="hero-arrow-path" class="ml-1 size-3 motion-safe:animate-spin" />
       </.flash>
 
       <.flash
         id="server-error"
         kind={:error}
-        title="Algo ha fallado"
+        title={gettext("Algo ha fallado")}
         phx-disconnected={
           show(".phx-server-error #server-error")
           |> JS.remove_attribute("hidden", to: ".phx-server-error #server-error")
@@ -195,9 +210,48 @@ defmodule FinanfluencerWeb.Layouts do
         phx-connected={hide("#server-error") |> JS.set_attribute({"hidden", ""})}
         hidden
       >
-        Intentando reconectar
+        {gettext("Intentando reconectar")}
         <.icon name="hero-arrow-path" class="ml-1 size-3 motion-safe:animate-spin" />
       </.flash>
+    </div>
+    """
+  end
+
+  @doc """
+  Switches the language between the one of the browser, Spanish and English.
+
+  `FinanfluencerWeb.Locale` reads the choice, and root.html.heex marks it in <html>.
+  """
+  def locale_toggle(assigns) do
+    ~H"""
+    <div
+      id="locale-toggle"
+      role="group"
+      aria-label={gettext("Idioma")}
+      class="card relative flex flex-row items-center border-2 border-base-300 bg-base-300 rounded-full"
+    >
+      <div class="absolute w-1/3 h-full rounded-full border-1 border-base-200 bg-base-100 brightness-200 left-0 [[lang=es]_&]:left-1/3 [[lang=en]_&]:left-2/3 [[data-locale-source=system]_&]:!left-0" />
+
+      <button
+        class="relative flex size-8 cursor-pointer items-center justify-center"
+        phx-click={JS.dispatch("phx:set-locale")}
+        data-locale="system"
+        aria-label={gettext("Idioma del navegador")}
+        title={gettext("Idioma del navegador")}
+      >
+        <.icon name="hero-language-micro" class="size-4 opacity-75 hover:opacity-100" />
+      </button>
+
+      <button
+        :for={{locale, name} <- [{"es", "Español"}, {"en", "English"}]}
+        class="relative flex size-8 cursor-pointer items-center justify-center text-xs font-semibold uppercase opacity-75 hover:opacity-100"
+        phx-click={JS.dispatch("phx:set-locale")}
+        data-locale={locale}
+        aria-label={name}
+        title={name}
+      >
+        {locale}
+      </button>
     </div>
     """
   end

@@ -8,7 +8,7 @@ defmodule FinanfluencerWeb.VideoComponents do
   def meta(assigns) do
     ~H"""
     <p class="text-sm text-base-content/70">
-      {[@video.channel, spanish_date(@video.published_on), @video.duration && clock(@video.duration)]
+      {[@video.channel, date_text(@video.published_on), @video.duration && clock(@video.duration)]
       |> Enum.reject(&is_nil/1)
       |> Enum.join(" · ")}
     </p>
@@ -19,12 +19,16 @@ defmodule FinanfluencerWeb.VideoComponents do
 
   def status(assigns) do
     ~H"""
-    <p :if={@video.status == :queued} class="text-sm text-base-content/70">En la cola</p>
+    <p :if={@video.status == :queued} class="text-sm text-base-content/70">{gettext("En la cola")}</p>
     <p :if={@video.status == :processing} class="flex items-center gap-2 text-sm">
       <span class="loading loading-spinner loading-xs"></span>
-      {if @video.duration, do: "Escribiendo el resumen", else: "Obteniendo los subtítulos"}
+      {if @video.duration,
+        do: gettext("Escribiendo el resumen"),
+        else: gettext("Obteniendo los subtítulos")}
     </p>
-    <p :if={@video.status == :failed} class="text-sm break-words text-error">{@video.error}</p>
+    <p :if={@video.status == :failed} class="text-sm break-words text-error">
+      {translate_error({@video.error, []})}
+    </p>
     """
   end
 
@@ -45,7 +49,10 @@ defmodule FinanfluencerWeb.VideoComponents do
     """
   end
 
-  defp periods, do: [{"Corto", :short_term}, {"Largo", :long_term}]
+  defp periods, do: [{gettext("Corto"), :short_term}, {gettext("Largo"), :long_term}]
+
+  def term(:short_term), do: gettext("Corto plazo")
+  def term(:long_term), do: gettext("Largo plazo")
 
   defp stance(assigns) do
     ~H"""
@@ -63,13 +70,13 @@ defmodule FinanfluencerWeb.VideoComponents do
 
   @doc "The dollar is strong or weak and liquidity rises or falls. The rest is bullish or bearish."
   def stance_text(value, topic)
-  def stance_text(:bullish, "Dollar"), do: "fuerte"
-  def stance_text(:bearish, "Dollar"), do: "débil"
-  def stance_text(:bullish, "Liquidity"), do: "sube"
-  def stance_text(:bearish, "Liquidity"), do: "baja"
-  def stance_text(:bullish, _), do: "alcista"
-  def stance_text(:bearish, _), do: "bajista"
-  def stance_text(:neutral, _), do: "neutral"
+  def stance_text(:bullish, "Dollar"), do: gettext("fuerte")
+  def stance_text(:bearish, "Dollar"), do: gettext("débil")
+  def stance_text(:bullish, "Liquidity"), do: gettext("sube")
+  def stance_text(:bearish, "Liquidity"), do: gettext("baja")
+  def stance_text(:bullish, _), do: gettext("alcista")
+  def stance_text(:bearish, _), do: gettext("bajista")
+  def stance_text(:neutral, _), do: gettext("neutral")
 
   attr :outlook, :list, required: true
   attr :topics, :list, required: true
@@ -87,7 +94,7 @@ defmodule FinanfluencerWeb.VideoComponents do
         id={"consensus-#{slug(topic)}"}
         class="rounded-lg border border-base-300 p-3"
       >
-        <dt class="font-semibold">{spanish_topic(topic)}</dt>
+        <dt class="font-semibold">{topic_name(topic)}</dt>
         <dd
           :for={{label, period} <- periods()}
           :if={stances = recent_stances(@outlook, topic, period, @date)}
@@ -131,11 +138,11 @@ defmodule FinanfluencerWeb.VideoComponents do
             <div :for={{stance, views} <- stances}>
               <p class="flex items-center gap-1.5 font-semibold">
                 <span class={["size-2.5 rounded-xs", stance_fill(stance)]}></span>
-                {label} plazo: {stance_text(stance, topic)}
+                {term(period)}: {stance_text(stance, topic)}
               </p>
               <p :for={{channel, view} <- views} class="mt-1.5 leading-snug">
                 <span class="font-semibold">{speaker(channel, view)}:</span>
-                {view.headline || view.view}
+                {headline(view) || view.view}
               </p>
             </div>
           </div>
@@ -144,7 +151,7 @@ defmodule FinanfluencerWeb.VideoComponents do
           :if={Enum.all?(periods(), fn {_, p} -> !recent_stances(@outlook, topic, p, @date) end)}
           class="mt-2 text-xs text-base-content/70"
         >
-          Sin opiniones recientes
+          {gettext("Sin opiniones recientes")}
         </dd>
       </div>
     </dl>
@@ -163,7 +170,9 @@ defmodule FinanfluencerWeb.VideoComponents do
     if stances != [], do: stances
   end
 
-  defp speaker(_channel, %{guest: guest}) when is_binary(guest), do: "#{guest} (invitado)"
+  defp speaker(_channel, %{guest: guest}) when is_binary(guest),
+    do: gettext("%{guest} (invitado)", guest: guest)
+
   defp speaker(channel, _view), do: channel
 
   defp slug(topic), do: String.replace(topic, ~r/\W+/, "-")
@@ -194,7 +203,7 @@ defmodule FinanfluencerWeb.VideoComponents do
               Influencer
             </th>
             <th :for={topic <- @topics} scope="col" class="px-3 py-2 font-semibold">
-              {spanish_topic(topic)}
+              {topic_name(topic)}
               <.hint :if={topic_hint(topic)} id={"hint-#{topic}"} text={topic_hint(topic)} />
             </th>
           </tr>
@@ -210,7 +219,7 @@ defmodule FinanfluencerWeb.VideoComponents do
             <td :for={name <- @topics} class="snap-start p-0 align-top">
               <%= case views[name] do %>
                 <% nil -> %>
-                  <span class="block px-3 py-3 text-base-content/60">Sin opinión</span>
+                  <span class="block px-3 py-3 text-base-content/60">{gettext("Sin opinión")}</span>
                 <% {video, topic} -> %>
                   <.link
                     navigate={~p"/videos/#{video}"}
@@ -224,14 +233,16 @@ defmodule FinanfluencerWeb.VideoComponents do
                       <.stances topic={topic} />
                     </div>
                     <span class="line-clamp-6 group-hover:underline">
-                      {topic.headline || topic.view}
+                      {headline(topic) || topic.view}
                     </span>
                     <span :if={topic.guest} class="block text-xs font-semibold">
-                      Invitado: {topic.guest}
+                      {gettext("Invitado: %{guest}", guest: topic.guest)}
                     </span>
-                    <span class="block text-xs text-base-content/70">{spanish_date(video.published_on)}
+                    <span class="block text-xs text-base-content/70">{date_text(video.published_on)}
                     <span :if={old?(video, @date)}>
-                      · hace {div(Date.diff(@date, video.published_on), 7)} semanas
+                      · {gettext("hace %{weeks} semanas",
+                        weeks: div(Date.diff(@date, video.published_on), 7)
+                      )}
                     </span></span>
                   </.link>
               <% end %>
@@ -252,7 +263,7 @@ defmodule FinanfluencerWeb.VideoComponents do
     <span class="group/hint">
       <button
         type="button"
-        aria-label="Más información"
+        aria-label={gettext("Más información")}
         aria-describedby={@id}
         class="cursor-help rounded-full p-1 align-middle text-base-content/70 hover:text-base-content"
       >
@@ -283,7 +294,7 @@ defmodule FinanfluencerWeb.VideoComponents do
       target="_blank"
       rel="noopener"
       class="link link-primary text-sm font-medium tabular-nums"
-      aria-label={"Reproducir desde #{clock(@seconds)}"}
+      aria-label={gettext("Reproducir desde %{time}", time: clock(@seconds))}
     >{clock(@seconds)}</a>
     """
   end
@@ -299,34 +310,60 @@ defmodule FinanfluencerWeb.VideoComponents do
 
   defp pad(number), do: number |> to_string() |> String.pad_leading(2, "0")
 
-  @spanish_months ~w(ene feb mar abr may jun jul ago sept oct nov dic)
-
   @doc "Whether the video is more than 4 weeks older than the date."
   def old?(video, date) do
     video.published_on != nil and Date.diff(date, video.published_on) > 28
   end
 
-  def spanish_date(nil), do: nil
+  @doc "In the language of the page. Until it is translated, English pages show it in Spanish."
+  def headline(topic) do
+    if Gettext.get_locale(FinanfluencerWeb.Gettext) == "en",
+      do: topic.headline_en || topic.headline,
+      else: topic.headline
+  end
 
-  def spanish_date(date),
-    do: "#{date.day} #{spanish_month(date)} #{date.year}"
+  def date_text(nil), do: nil
 
-  def spanish_month(date), do: Enum.at(@spanish_months, date.month - 1)
+  def date_text(date),
+    do: "#{date.day} #{month_name(date)} #{date.year}"
 
-  def spanish_topic("Gold"), do: "Oro"
-  def spanish_topic("Emerging markets"), do: "Mercados emergentes"
-  def spanish_topic("Dollar"), do: "Dólar"
-  def spanish_topic("Liquidity"), do: "Liquidez"
-  def spanish_topic(topic), do: topic
+  def month_name(date), do: Enum.at(months(), date.month - 1)
+
+  defp months do
+    [
+      gettext("ene"),
+      gettext("feb"),
+      gettext("mar"),
+      gettext("abr"),
+      gettext("may"),
+      gettext("jun"),
+      gettext("jul"),
+      gettext("ago"),
+      gettext("sept"),
+      gettext("oct"),
+      gettext("nov"),
+      gettext("dic")
+    ]
+  end
+
+  def topic_name("Gold"), do: gettext("Oro")
+  def topic_name("Emerging markets"), do: gettext("Mercados emergentes")
+  def topic_name("Dollar"), do: gettext("Dólar")
+  def topic_name("Liquidity"), do: gettext("Liquidez")
+  def topic_name(topic), do: topic
 
   defp topic_hint("Dollar") do
-    "Si espera que el dólar se haga más fuerte o más débil frente a otras monedas, como el euro. " <>
-      "Un dólar fuerte suele ser malo para el oro y el bitcoin."
+    gettext(
+      "Si espera que el dólar se haga más fuerte o más débil frente a otras monedas, como el euro. " <>
+        "Un dólar fuerte suele ser malo para el oro y el bitcoin."
+    )
   end
 
   defp topic_hint("Liquidity") do
-    "Si espera que haya más o menos dinero circulando en los mercados. " <>
-      "Más liquidez suele ser buena para la bolsa, el oro y el bitcoin."
+    gettext(
+      "Si espera que haya más o menos dinero circulando en los mercados. " <>
+        "Más liquidez suele ser buena para la bolsa, el oro y el bitcoin."
+    )
   end
 
   defp topic_hint(_topic), do: nil
@@ -345,7 +382,9 @@ defmodule FinanfluencerWeb.VideoComponents do
       phx-submit="save_settings"
       class="mt-10 max-w-3xl text-sm"
     >
-      <label for="session-limit" class="font-semibold">Parar los vídeos cuando la sesión de 5 horas llegue al</label>
+      <label for="session-limit" class="font-semibold">{gettext(
+        "Parar los vídeos cuando la sesión de 5 horas llegue al"
+      )}</label>
       <div class="mt-1 flex items-center gap-2">
         <.input
           field={@settings[:session_limit]}
@@ -357,10 +396,10 @@ defmodule FinanfluencerWeb.VideoComponents do
           class="input input-sm w-20 tabular-nums"
         />
         <span>%</span>
-        <button class="btn btn-sm" phx-disable-with="Guardando...">Guardar</button>
+        <button class="btn btn-sm" phx-disable-with={gettext("Guardando...")}>{gettext("Guardar")}</button>
       </div>
       <p class="mt-1 text-base-content/70">
-        El resto queda libre para ti. Con 0 no se procesa ningún vídeo.
+        {gettext("El resto queda libre para ti. Con 0 no se procesa ningún vídeo.")}
       </p>
     </.form>
     """
@@ -373,12 +412,12 @@ defmodule FinanfluencerWeb.VideoComponents do
     <span
       id="queue-badge"
       data-state={@state}
-      title={if @state == :paused, do: "En pausa", else: "Procesando"}
+      title={if @state == :paused, do: gettext("En pausa"), else: gettext("Procesando")}
       class="ml-1 inline-flex items-center gap-1 rounded-full bg-base-200 px-2 py-0.5 align-middle text-xs text-base-content tabular-nums"
     >
       <span :if={@state == :busy} class="loading loading-spinner size-3"></span>
       <.icon :if={@state == :paused} name="hero-pause-mini" class="size-3" />
-      {@pending} <span class="sr-only">pendientes</span>
+      {@pending} <span class="sr-only">{gettext("pendientes")}</span>
     </span>
     """
   end
@@ -390,14 +429,14 @@ defmodule FinanfluencerWeb.VideoComponents do
     ~H"""
     <nav
       class="mb-8 flex gap-4 overflow-x-auto border-b whitespace-nowrap sm:gap-6 border-base-300"
-      aria-label="Administración"
+      aria-label={gettext("Administración")}
     >
       <.link
         :for={
           {label, tab, path} <- [
-            {"Vídeos", :videos, ~p"/admin"},
-            {"Canales", :channels, ~p"/admin/channels"},
-            {"Cola", :queue, ~p"/admin/queue"}
+            {gettext("Vídeos"), :videos, ~p"/admin"},
+            {gettext("Canales"), :channels, ~p"/admin/channels"},
+            {nil, :queue, ~p"/admin/queue"}
           ]
         }
         navigate={path}
@@ -410,7 +449,10 @@ defmodule FinanfluencerWeb.VideoComponents do
           )
         ]}
       >
-        {label}<span :if={tab == :queue} class="max-sm:hidden">{" de procesamiento"}</span>
+        {label}<span :if={tab == :queue} class="sm:hidden">{gettext("Cola")}</span><span
+          :if={tab == :queue}
+          class="max-sm:hidden"
+        >{gettext("Cola de procesamiento")}</span>
         <.queue_badge :if={tab == :queue and elem(@queue, 1) > 0} queue={@queue} />
       </.link>
     </nav>

@@ -1,0 +1,795 @@
+## This file is a PO Template file.
+##
+## "msgid"s here are often extracted from source code.
+## Add new messages manually only if they're dynamic
+## messages that can't be statically extracted.
+##
+## Run "mix gettext.extract" to bring this file up to
+## date. Leave "msgstr"s empty as changing them here has no
+## effect: edit them in PO (.po) files instead.
+#
+msgid ""
+msgstr ""
+
+#: lib/finanfluencer_web/components/video_components.ex:174
+#, elixir-autogen, elixir-format
+msgid "%{guest} (invitado)"
+msgstr ""
+
+#: lib/finanfluencer_web/live/video_live/index.ex:178
+#, elixir-autogen, elixir-format
+msgid "(la más reciente)"
+msgstr ""
+
+#: lib/finanfluencer_web/live/channel_live/index.ex:133
+#, elixir-autogen, elixir-format
+msgid "1 vídeo con resumen"
+msgid_plural "%{count} vídeos con resumen"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/finanfluencer_web/live/channel_live/index.ex:139
+#, elixir-autogen, elixir-format
+msgid "1 vídeo en la última búsqueda"
+msgid_plural "%{count} vídeos en la última búsqueda"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/finanfluencer_web/live/queue_live/index.ex:163
+#, elixir-autogen, elixir-format
+msgid "1 vídeo ha fallado"
+msgid_plural "%{count} vídeos han fallado"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/finanfluencer_web/live/influencer_live.ex:166
+#, elixir-autogen, elixir-format
+msgid "Activo"
+msgstr ""
+
+#: lib/finanfluencer_web/components/video_components.ex:432
+#, elixir-autogen, elixir-format
+msgid "Administración"
+msgstr ""
+
+#: lib/finanfluencer_web/components/layouts.ex:205
+#, elixir-autogen, elixir-format
+msgid "Algo ha fallado"
+msgstr ""
+
+#: lib/finanfluencer_web/live/channel_live/index.ex:98
+#, elixir-autogen, elixir-format
+msgid "Analizar"
+msgstr ""
+
+#: lib/finanfluencer_web/live/influencer_live.ex:118
+#: lib/finanfluencer_web/live/video_live/index.ex:189
+#, elixir-autogen, elixir-format
+msgid "Anterior"
+msgstr ""
+
+#: lib/finanfluencer_web/live/channel_live/index.ex:98
+#: lib/finanfluencer_web/live/video_live/index.ex:247
+#, elixir-autogen, elixir-format
+msgid "Añadiendo..."
+msgstr ""
+
+#: lib/finanfluencer_web/live/video_live/show.ex:123
+#, elixir-autogen, elixir-format
+msgid "Borrar"
+msgstr ""
+
+#: lib/finanfluencer_web/live/channel_live/index.ex:147
+#, elixir-autogen, elixir-format
+msgid "Buscando vídeos..."
+msgstr ""
+
+#: lib/finanfluencer_web/live/influencer_live.ex:275
+#, elixir-autogen, elixir-format
+msgid "Cambio a corto plazo: de %{from} a %{to}"
+msgstr ""
+
+#: lib/finanfluencer_web/live/influencer_live.ex:278
+#, elixir-autogen, elixir-format
+msgid "Cambio a largo plazo: de %{from} a %{to}"
+msgstr ""
+
+#: lib/finanfluencer_web/components/video_components.ex:438
+#: lib/finanfluencer_web/live/channel_live/index.ex:17
+#, elixir-autogen, elixir-format
+msgid "Canales"
+msgstr ""
+
+#: lib/finanfluencer_web/live/channel_live/index.ex:110
+#, elixir-autogen, elixir-format
+msgid "Canales que sigues"
+msgstr ""
+
+#: lib/finanfluencer_web/components/layouts.ex:60
+#: lib/finanfluencer_web/components/layouts.ex:61
+#: lib/finanfluencer_web/components/layouts.ex:68
+#, elixir-autogen, elixir-format
+msgid "Cerrar sesión"
+msgstr ""
+
+#: lib/finanfluencer_web/components/core_components.ex:484
+#, elixir-autogen, elixir-format
+msgid "Claude ha tardado demasiado en responder."
+msgstr ""
+
+#: lib/finanfluencer_web/components/video_components.ex:452
+#, elixir-autogen, elixir-format
+msgid "Cola"
+msgstr ""
+
+#: lib/finanfluencer_web/components/video_components.ex:455
+#: lib/finanfluencer_web/live/queue_live/index.ex:14
+#: lib/finanfluencer_web/live/queue_live/index.ex:82
+#, elixir-autogen, elixir-format
+msgid "Cola de procesamiento"
+msgstr ""
+
+#: lib/finanfluencer_web/components/layouts.ex:124
+#, elixir-autogen, elixir-format
+msgid "Consultando..."
+msgstr ""
+
+#: lib/finanfluencer_web/controllers/session_html.ex:20
+#, elixir-autogen, elixir-format
+msgid "Contraseña"
+msgstr ""
+
+#: lib/finanfluencer_web/components/video_components.ex:52
+#, elixir-autogen, elixir-format
+msgid "Corto"
+msgstr ""
+
+#: lib/finanfluencer_web/components/video_components.ex:54
+#, elixir-autogen, elixir-format
+msgid "Corto plazo"
+msgstr ""
+
+#: lib/finanfluencer_web/live/video_live/index.ex:150
+#, elixir-autogen, elixir-format
+msgid "Corto: los 3 meses siguientes al vídeo. Largo: a partir de ahí. Las opiniones de más de 4 semanas aparecen atenuadas y no cuentan en el resumen por activo. Pasa el cursor por el resumen, o púlsalo, para ver quién lo dice. Pulsa una opinión para abrir su vídeo, o un nombre para ver cómo ha cambiado."
+msgstr ""
+
+#: lib/finanfluencer_web/live/influencer_live.ex:104
+#, elixir-autogen, elixir-format
+msgid "Cómo cambia su opinión sobre cada activo. No incluye las de sus invitados."
+msgstr ""
+
+#: lib/finanfluencer_web/components/core_components.ex:480
+#, elixir-autogen, elixir-format
+msgid "Debe estar entre 0 y 100."
+msgstr ""
+
+#: lib/finanfluencer_web/live/channel_live/index.ex:170
+#, elixir-autogen, elixir-format
+msgid "Dejar de seguir"
+msgstr ""
+
+#: lib/finanfluencer_web/live/influencer_live.ex:282
+#, elixir-autogen, elixir-format
+msgid "Dicho %{days} días antes"
+msgstr ""
+
+#: lib/finanfluencer_web/live/influencer_live.ex:281
+#, elixir-autogen, elixir-format
+msgid "Dicho el día anterior"
+msgstr ""
+
+#: lib/finanfluencer_web/live/influencer_live.ex:280
+#, elixir-autogen, elixir-format
+msgid "Dicho ese mismo día"
+msgstr ""
+
+#: lib/finanfluencer_web/components/video_components.ex:351
+#, elixir-autogen, elixir-format
+msgid "Dólar"
+msgstr ""
+
+#: lib/finanfluencer_web/components/video_components.ex:402
+#, elixir-autogen, elixir-format
+msgid "El resto queda libre para ti. Con 0 no se procesa ningún vídeo."
+msgstr ""
+
+#: lib/finanfluencer_web/controllers/session_controller.ex:14
+#, elixir-autogen, elixir-format
+msgid "El usuario o la contraseña no son correctos."
+msgstr ""
+
+#: lib/finanfluencer_web/components/video_components.ex:22
+#, elixir-autogen, elixir-format
+msgid "En la cola"
+msgstr ""
+
+#: lib/finanfluencer_web/components/video_components.ex:415
+#: lib/finanfluencer_web/live/queue_live/index.ex:95
+#, elixir-autogen, elixir-format
+msgid "En pausa"
+msgstr ""
+
+#: lib/finanfluencer_web/controllers/session_controller.ex:21
+#: lib/finanfluencer_web/controllers/session_html.ex:13
+#: lib/finanfluencer_web/controllers/session_html.ex:29
+#, elixir-autogen, elixir-format
+msgid "Entrar"
+msgstr ""
+
+#: lib/finanfluencer_web/components/core_components.ex:483
+#, elixir-autogen, elixir-format
+msgid "Error inesperado. Mira el registro del servidor."
+msgstr ""
+
+#: lib/finanfluencer_web/components/core_components.ex:479
+#, elixir-autogen, elixir-format
+msgid "Escribe un número."
+msgstr ""
+
+#: lib/finanfluencer_web/components/video_components.ex:26
+#, elixir-autogen, elixir-format
+msgid "Escribiendo el resumen"
+msgstr ""
+
+#: lib/finanfluencer_web/components/core_components.ex:481
+#, elixir-autogen, elixir-format
+msgid "Eso no es un enlace a un canal de YouTube."
+msgstr ""
+
+#: lib/finanfluencer_web/components/core_components.ex:482
+#, elixir-autogen, elixir-format
+msgid "Eso no es un enlace a un vídeo de YouTube."
+msgstr ""
+
+#: lib/finanfluencer_web/live/influencer_live.ex:132
+#, elixir-autogen, elixir-format
+msgid "Fecha"
+msgstr ""
+
+#: lib/finanfluencer_web/live/video_live/index.ex:281
+#, elixir-autogen, elixir-format
+msgid "Filtrar por activo"
+msgstr ""
+
+#: lib/finanfluencer_web/components/video_components.ex:399
+#, elixir-autogen, elixir-format
+msgid "Guardando..."
+msgstr ""
+
+#: lib/finanfluencer_web/components/video_components.ex:399
+#, elixir-autogen, elixir-format
+msgid "Guardar"
+msgstr ""
+
+#: lib/finanfluencer_web/components/layouts.ex:230
+#, elixir-autogen, elixir-format
+msgid "Idioma"
+msgstr ""
+
+#: lib/finanfluencer_web/components/layouts.ex:239
+#: lib/finanfluencer_web/components/layouts.ex:240
+#, elixir-autogen, elixir-format
+msgid "Idioma del navegador"
+msgstr ""
+
+#: lib/finanfluencer_web/components/layouts.ex:198
+#: lib/finanfluencer_web/components/layouts.ex:213
+#, elixir-autogen, elixir-format
+msgid "Intentando reconectar"
+msgstr ""
+
+#: lib/finanfluencer_web/components/video_components.ex:239
+#: lib/finanfluencer_web/live/video_live/show.ex:86
+#, elixir-autogen, elixir-format
+msgid "Invitado: %{guest}"
+msgstr ""
+
+#: lib/finanfluencer_web/live/video_live/index.ex:261
+#, elixir-autogen, elixir-format
+msgid "La última opinión de cada influencer sobre cada activo."
+msgstr ""
+
+#: lib/finanfluencer_web/components/video_components.ex:52
+#, elixir-autogen, elixir-format
+msgid "Largo"
+msgstr ""
+
+#: lib/finanfluencer_web/components/video_components.ex:55
+#, elixir-autogen, elixir-format
+msgid "Largo plazo"
+msgstr ""
+
+#: lib/finanfluencer_web/components/video_components.ex:352
+#, elixir-autogen, elixir-format
+msgid "Liquidez"
+msgstr ""
+
+#: lib/finanfluencer_web/live/queue_live/index.ex:154
+#, elixir-autogen, elixir-format
+msgid "Los nuevos van primero. Los que se rehacen mantienen su resumen hasta tener el nuevo."
+msgstr ""
+
+#: lib/finanfluencer_web/components/layouts.ex:140
+#, elixir-autogen, elixir-format
+msgid "Los vídeos paran al %{limit} % de la sesión, en la marca de la barra. Se cambia en la pestaña de la cola."
+msgstr ""
+
+#: lib/finanfluencer_web/live/queue_live/index.ex:32
+#, elixir-autogen, elixir-format
+msgid "Límite guardado"
+msgstr ""
+
+#: lib/finanfluencer_web/components/video_components.ex:350
+#, elixir-autogen, elixir-format
+msgid "Mercados emergentes"
+msgstr ""
+
+#: lib/finanfluencer_web/components/video_components.ex:266
+#, elixir-autogen, elixir-format
+msgid "Más información"
+msgstr ""
+
+#: lib/finanfluencer_web/live/video_live/index.ex:304
+#, elixir-autogen, elixir-format
+msgid "Ningún vídeo de esa semana opina sobre %{topic}."
+msgstr ""
+
+#: lib/finanfluencer_web/components/layouts.ex:190
+#, elixir-autogen, elixir-format
+msgid "No hay conexión"
+msgstr ""
+
+#: lib/finanfluencer_web/live/video_live/index.ex:310
+#, elixir-autogen, elixir-format
+msgid "No hay vídeos esa semana."
+msgstr ""
+
+#: lib/finanfluencer_web/live/queue_live/index.ex:85
+#, elixir-autogen, elixir-format
+msgid "No queda ningún vídeo por procesar."
+msgstr ""
+
+#: lib/finanfluencer_web/components/layouts.ex:125
+#, elixir-autogen, elixir-format
+msgid "No se ha podido consultar."
+msgstr ""
+
+#: lib/finanfluencer_web/live/queue_live/index.ex:126
+#, elixir-autogen, elixir-format
+msgid "Nuevos"
+msgstr ""
+
+#: lib/finanfluencer_web/components/video_components.ex:27
+#, elixir-autogen, elixir-format
+msgid "Obteniendo los subtítulos"
+msgstr ""
+
+#: lib/finanfluencer_web/live/influencer_live.ex:244
+#, elixir-autogen, elixir-format
+msgid "Opiniones, de la más reciente a la más antigua"
+msgstr ""
+
+#: lib/finanfluencer_web/components/video_components.ex:349
+#, elixir-autogen, elixir-format
+msgid "Oro"
+msgstr ""
+
+#: lib/finanfluencer_web/components/video_components.ex:385
+#, elixir-autogen, elixir-format
+msgid "Parar los vídeos cuando la sesión de 5 horas llegue al"
+msgstr ""
+
+#: lib/finanfluencer_web/live/influencer_live.ex:235
+#, elixir-autogen, elixir-format
+msgid "Pasa el cursor por un punto para ver la opinión, o púlsalo para abrir el vídeo."
+msgstr ""
+
+#: lib/finanfluencer_web/live/channel_live/index.ex:89
+#, elixir-autogen, elixir-format
+msgid "Periodo"
+msgstr ""
+
+#: lib/finanfluencer_web/live/queue_live/index.ex:128
+#, elixir-autogen, elixir-format
+msgid "Por rehacer"
+msgstr ""
+
+#: lib/finanfluencer_web/components/video_components.ex:415
+#: lib/finanfluencer_web/live/queue_live/index.ex:117
+#, elixir-autogen, elixir-format
+msgid "Procesando"
+msgstr ""
+
+#: lib/finanfluencer_web/live/video_live/show.ex:95
+#, elixir-autogen, elixir-format
+msgid "Puntos principales"
+msgstr ""
+
+#: lib/finanfluencer_web/live/video_live/show.ex:77
+#, elixir-autogen, elixir-format
+msgid "Qué espera de cada activo"
+msgstr ""
+
+#: lib/finanfluencer_web/live/video_live/index.ex:257
+#, elixir-autogen, elixir-format
+msgid "Qué esperaban"
+msgstr ""
+
+#: lib/finanfluencer_web/live/video_live/index.ex:258
+#, elixir-autogen, elixir-format
+msgid "Qué esperan"
+msgstr ""
+
+#: lib/finanfluencer_web/live/video_live/index.ex:14
+#, elixir-autogen, elixir-format
+msgid "Qué esperan los influencers"
+msgstr ""
+
+#: lib/finanfluencer_web/live/queue_live/index.ex:104
+#, elixir-autogen, elixir-format
+msgid "Reanudando..."
+msgstr ""
+
+#: lib/finanfluencer_web/live/queue_live/index.ex:107
+#, elixir-autogen, elixir-format
+msgid "Reanudar ahora"
+msgstr ""
+
+#: lib/finanfluencer_web/live/queue_live/index.ex:43
+#, elixir-autogen, elixir-format
+msgid "Reintentando ahora. Si el límite sigue superado, la cola volverá a la pausa."
+msgstr ""
+
+#: lib/finanfluencer_web/live/channel_live/index.ex:162
+#: lib/finanfluencer_web/live/queue_live/index.ex:175
+#: lib/finanfluencer_web/live/video_live/show.ex:116
+#, elixir-autogen, elixir-format
+msgid "Reintentar"
+msgstr ""
+
+#: lib/finanfluencer_web/components/video_components.ex:297
+#, elixir-autogen, elixir-format
+msgid "Reproducir desde %{time}"
+msgstr ""
+
+#: lib/finanfluencer_web/live/video_live/show.ex:61
+#, elixir-autogen, elixir-format
+msgid "Reproductor de vídeo"
+msgstr ""
+
+#: lib/finanfluencer_web/live/video_live/index.ex:247
+#, elixir-autogen, elixir-format
+msgid "Resumir"
+msgstr ""
+
+#: lib/finanfluencer_web/live/video_live/show.ex:116
+#, elixir-autogen, elixir-format
+msgid "Resumir de nuevo"
+msgstr ""
+
+#: lib/finanfluencer_web/live/video_live/index.ex:233
+#, elixir-autogen, elixir-format
+msgid "Resumir un vídeo de YouTube"
+msgstr ""
+
+#: lib/finanfluencer_web/live/video_live/index.ex:268
+#, elixir-autogen, elixir-format
+msgid "Resúmenes hechos con IA a partir de vídeos públicos de YouTube. Pueden contener errores y no son consejos de inversión."
+msgstr ""
+
+#: lib/finanfluencer_web/live/queue_live/index.ex:98
+#, elixir-autogen, elixir-format
+msgid "Se reintenta solo cada media hora. El límite se cambia más abajo."
+msgstr ""
+
+#: lib/finanfluencer_web/components/layouts.ex:159
+#: lib/finanfluencer_web/components/layouts.ex:162
+#: lib/finanfluencer_web/components/layouts.ex:165
+#, elixir-autogen, elixir-format
+msgid "Se renueva en %{time}"
+msgstr ""
+
+#: lib/finanfluencer_web/live/channel_live/index.ex:104
+#, elixir-autogen, elixir-format
+msgid "Se resume un vídeo por semana, sin contar tutoriales. Después, todos los nuevos. Un año son hasta 53 vídeos y puede agotar tu límite de Claude."
+msgstr ""
+
+#: lib/finanfluencer_web/live/queue_live/index.ex:169
+#, elixir-autogen, elixir-format
+msgid "Se resumirán de nuevo con tu plan de Claude, que puede llegar a su límite. ¿Continuar?"
+msgstr ""
+
+#: lib/finanfluencer_web/live/channel_live/index.ex:73
+#, elixir-autogen, elixir-format
+msgid "Seguir un canal de YouTube"
+msgstr ""
+
+#: lib/finanfluencer_web/components/layouts.ex:130
+#: lib/finanfluencer_web/live/video_live/index.ex:208
+#, elixir-autogen, elixir-format
+msgid "Semana"
+msgstr ""
+
+#: lib/finanfluencer_web/live/video_live/index.ex:177
+#: lib/finanfluencer_web/live/video_live/index.ex:209
+#, elixir-autogen, elixir-format
+msgid "Semana del"
+msgstr ""
+
+#: lib/finanfluencer_web/components/layouts.ex:129
+#, elixir-autogen, elixir-format
+msgid "Sesión de 5 horas"
+msgstr ""
+
+#: lib/finanfluencer_web/components/video_components.ex:356
+#, elixir-autogen, elixir-format
+msgid "Si espera que el dólar se haga más fuerte o más débil frente a otras monedas, como el euro. Un dólar fuerte suele ser malo para el oro y el bitcoin."
+msgstr ""
+
+#: lib/finanfluencer_web/components/video_components.ex:363
+#, elixir-autogen, elixir-format
+msgid "Si espera que haya más o menos dinero circulando en los mercados. Más liquidez suele ser buena para la bolsa, el oro y el bitcoin."
+msgstr ""
+
+#: lib/finanfluencer_web/live/influencer_live.ex:121
+#: lib/finanfluencer_web/live/video_live/index.ex:197
+#, elixir-autogen, elixir-format
+msgid "Siguiente"
+msgstr ""
+
+#: lib/finanfluencer_web/live/queue_live/index.ex:136
+#, elixir-autogen, elixir-format
+msgid "Sin identificar todavía"
+msgstr ""
+
+#: lib/finanfluencer_web/components/video_components.ex:154
+#, elixir-autogen, elixir-format
+msgid "Sin opiniones recientes"
+msgstr ""
+
+#: lib/finanfluencer_web/components/video_components.ex:222
+#, elixir-autogen, elixir-format
+msgid "Sin opinión"
+msgstr ""
+
+#: lib/finanfluencer_web/live/video_live/index.ex:307
+#, elixir-autogen, elixir-format
+msgid "Todavía ningún vídeo opina sobre %{topic}."
+msgstr ""
+
+#: lib/finanfluencer_web/live/influencer_live.ex:160
+#, elixir-autogen, elixir-format
+msgid "Todavía no había opinado"
+msgstr ""
+
+#: lib/finanfluencer_web/live/influencer_live.ex:97
+#, elixir-autogen, elixir-format
+msgid "Todavía no hay opiniones propias de este influencer. Las de sus invitados no se incluyen aquí."
+msgstr ""
+
+#: lib/finanfluencer_web/live/video_live/index.ex:313
+#, elixir-autogen, elixir-format
+msgid "Todavía no hay vídeos. Pega un enlace arriba para tener el primer resumen."
+msgstr ""
+
+#: lib/finanfluencer_web/live/channel_live/index.ex:112
+#, elixir-autogen, elixir-format
+msgid "Todavía no sigues ningún canal."
+msgstr ""
+
+#: lib/finanfluencer_web/live/influencer_live.ex:93
+#, elixir-autogen, elixir-format
+msgid "Todos los influencers"
+msgstr ""
+
+#: lib/finanfluencer_web/live/video_live/index.ex:285
+#: lib/finanfluencer_web/live/video_live/show.ex:47
+#, elixir-autogen, elixir-format
+msgid "Todos los vídeos"
+msgstr ""
+
+#: lib/finanfluencer_web/components/layouts.ex:93
+#, elixir-autogen, elixir-format
+msgid "Uso de Claude en la sesión de 5 horas:"
+msgstr ""
+
+#: lib/finanfluencer_web/components/layouts.ex:122
+#, elixir-autogen, elixir-format
+msgid "Uso de tu plan de Claude"
+msgstr ""
+
+#: lib/finanfluencer_web/controllers/session_html.ex:16
+#, elixir-autogen, elixir-format
+msgid "Usuario"
+msgstr ""
+
+#: lib/finanfluencer_web/live/video_live/index.ex:298
+#, elixir-autogen, elixir-format
+msgid "Ver todas las semanas"
+msgstr ""
+
+#: lib/finanfluencer_web/live/video_live/show.ex:48
+#, elixir-autogen, elixir-format
+msgid "Volver a la tabla"
+msgstr ""
+
+#: lib/finanfluencer_web/live/video_live/show.ex:39
+#, elixir-autogen, elixir-format
+msgid "Vídeo nuevo"
+msgstr ""
+
+#: lib/finanfluencer_web/components/video_components.ex:437
+#, elixir-autogen, elixir-format
+msgid "Vídeos"
+msgstr ""
+
+#: lib/finanfluencer_web/live/video_live/index.ex:297
+#, elixir-autogen, elixir-format
+msgid "Vídeos de la semana del %{date}."
+msgstr ""
+
+#: lib/finanfluencer_web/components/layouts.ex:156
+#, elixir-autogen, elixir-format
+msgid "Ya se ha renovado"
+msgstr ""
+
+#: lib/finanfluencer_web/components/core_components.ex:485
+#, elixir-autogen, elixir-format
+msgid "YouTube ha tardado demasiado en responder."
+msgstr ""
+
+#: lib/finanfluencer_web/components/core_components.ex:488
+#, elixir-autogen, elixir-format
+msgid "YouTube no ha devuelto los subtítulos. Puede que esté limitando las peticiones."
+msgstr ""
+
+#: lib/finanfluencer_web/components/core_components.ex:486
+#, elixir-autogen, elixir-format
+msgid "YouTube no ofrece los subtítulos originales de este vídeo."
+msgstr ""
+
+#: lib/finanfluencer_web/components/video_components.ex:337
+#, elixir-autogen, elixir-format
+msgid "abr"
+msgstr ""
+
+#: lib/finanfluencer_web/components/video_components.ex:341
+#, elixir-autogen, elixir-format
+msgid "ago"
+msgstr ""
+
+#: lib/finanfluencer_web/components/video_components.ex:77
+#, elixir-autogen, elixir-format
+msgid "alcista"
+msgstr ""
+
+#: lib/finanfluencer_web/components/video_components.ex:76
+#, elixir-autogen, elixir-format
+msgid "baja"
+msgstr ""
+
+#: lib/finanfluencer_web/components/video_components.ex:78
+#, elixir-autogen, elixir-format
+msgid "bajista"
+msgstr ""
+
+#: lib/finanfluencer_web/components/video_components.ex:345
+#, elixir-autogen, elixir-format
+msgid "dic"
+msgstr ""
+
+#: lib/finanfluencer_web/components/video_components.ex:74
+#, elixir-autogen, elixir-format
+msgid "débil"
+msgstr ""
+
+#: lib/finanfluencer_web/components/video_components.ex:334
+#, elixir-autogen, elixir-format
+msgid "ene"
+msgstr ""
+
+#: lib/finanfluencer_web/components/video_components.ex:335
+#, elixir-autogen, elixir-format
+msgid "feb"
+msgstr ""
+
+#: lib/finanfluencer_web/components/video_components.ex:73
+#, elixir-autogen, elixir-format
+msgid "fuerte"
+msgstr ""
+
+#: lib/finanfluencer_web/components/video_components.ex:243
+#, elixir-autogen, elixir-format
+msgid "hace %{weeks} semanas"
+msgstr ""
+
+#: lib/finanfluencer_web/components/video_components.ex:340
+#, elixir-autogen, elixir-format
+msgid "jul"
+msgstr ""
+
+#: lib/finanfluencer_web/components/video_components.ex:339
+#, elixir-autogen, elixir-format
+msgid "jun"
+msgstr ""
+
+#: lib/finanfluencer_web/components/video_components.ex:336
+#, elixir-autogen, elixir-format
+msgid "mar"
+msgstr ""
+
+#: lib/finanfluencer_web/components/video_components.ex:338
+#, elixir-autogen, elixir-format
+msgid "may"
+msgstr ""
+
+#: lib/finanfluencer_web/components/video_components.ex:79
+#, elixir-autogen, elixir-format
+msgid "neutral"
+msgstr ""
+
+#: lib/finanfluencer_web/components/layouts.ex:97
+#, elixir-autogen, elixir-format
+msgid "no disponible"
+msgstr ""
+
+#: lib/finanfluencer_web/components/video_components.ex:344
+#, elixir-autogen, elixir-format
+msgid "nov"
+msgstr ""
+
+#: lib/finanfluencer_web/components/video_components.ex:343
+#, elixir-autogen, elixir-format
+msgid "oct"
+msgstr ""
+
+#: lib/finanfluencer_web/components/video_components.ex:420
+#, elixir-autogen, elixir-format
+msgid "pendientes"
+msgstr ""
+
+#: lib/finanfluencer_web/components/video_components.ex:342
+#, elixir-autogen, elixir-format
+msgid "sept"
+msgstr ""
+
+#: lib/finanfluencer_web/components/video_components.ex:75
+#, elixir-autogen, elixir-format
+msgid "sube"
+msgstr ""
+
+#: lib/finanfluencer_web/live/queue_live/index.ex:117
+#, elixir-autogen, elixir-format
+msgid "vídeo sin título todavía"
+msgstr ""
+
+#: lib/finanfluencer_web/live/video_live/show.ex:120
+#, elixir-autogen, elixir-format
+msgid "¿Borrar este vídeo y su resumen?"
+msgstr ""
+
+#: lib/finanfluencer_web/live/channel_live/index.ex:167
+#, elixir-autogen, elixir-format
+msgid "¿Dejar de seguir este canal? Sus vídeos se conservan."
+msgstr ""
+
+#: lib/finanfluencer_web/live/channel_live/index.ex:63
+#, elixir-autogen, elixir-format
+msgid "Último año"
+msgstr ""
+
+#: lib/finanfluencer_web/live/channel_live/index.ex:61
+#, elixir-autogen, elixir-format
+msgid "Último mes"
+msgstr ""
+
+#: lib/finanfluencer_web/live/channel_live/index.ex:62
+#, elixir-autogen, elixir-format
+msgid "Últimos 3 meses"
+msgstr ""
+
+#: lib/finanfluencer_web/live/influencer_live.ex:114
+#, elixir-autogen, elixir-format
+msgid "Qué pensaba el"
+msgstr ""

@@ -28,6 +28,7 @@ defmodule Finanfluencer.Videos.Video do
       field :short_term, Ecto.Enum, values: [:bullish, :bearish, :neutral, :not_stated]
       field :long_term, Ecto.Enum, values: [:bullish, :bearish, :neutral, :not_stated]
       field :headline, :string
+      field :headline_en, :string
       field :guest, :string
       field :view, :string
       field :seconds, :integer
@@ -65,7 +66,16 @@ defmodule Finanfluencer.Videos.Video do
 
   defp topic_changeset(topic, attrs) do
     topic
-    |> cast(attrs, [:name, :short_term, :long_term, :headline, :guest, :view, :seconds])
+    |> cast(attrs, [
+      :name,
+      :short_term,
+      :long_term,
+      :headline,
+      :headline_en,
+      :guest,
+      :view,
+      :seconds
+    ])
     |> validate_required([:name, :short_term, :long_term, :view, :seconds])
   end
 end
