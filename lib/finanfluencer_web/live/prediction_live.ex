@@ -33,6 +33,12 @@ defmodule FinanfluencerWeb.PredictionLive do
   @impl true
   def handle_info(_changed, socket), do: {:noreply, load(socket)}
 
+  @impl true
+  def handle_event("channel", %{"channel" => channel}, socket) do
+    channel = if channel != "", do: channel
+    {:noreply, push_patch(socket, to: list_path(socket.assigns, channel: channel))}
+  end
+
   defp load(%{assigns: %{topic: topic, kind: kind, status: status, channel: channel}} = socket) do
     all = Predictions.list()
 
@@ -47,6 +53,8 @@ defmodule FinanfluencerWeb.PredictionLive do
     names = MapSet.new(all, & &1.topic.name)
 
     socket
+    |> assign(channels: all |> Enum.map(& &1.video.channel) |> Enum.uniq() |> Enum.sort())
+    |> assign(form: to_form(%{"channel" => channel}))
     |> assign(empty?: shown == [], topics: Enum.filter(Videos.topics(), &(&1 in names)))
     |> stream(:predictions, Enum.with_index(shown),
       reset: true,
@@ -159,6 +167,16 @@ defmodule FinanfluencerWeb.PredictionLive do
       </p>
 
       <div id="filters" class="mt-4 space-y-2">
+        <.form for={@form} id="channel-form" phx-change="channel" class="max-w-xs">
+          <.input
+            field={@form[:channel]}
+            type="select"
+            prompt={gettext("Todos los influencers")}
+            options={@channels}
+            aria-label={gettext("Filtrar por influencer")}
+            class="select w-full"
+          />
+        </.form>
         <.filter
           label={gettext("Filtrar por activo")}
           options={[
@@ -183,11 +201,6 @@ defmodule FinanfluencerWeb.PredictionLive do
           ]}
         />
       </div>
-
-      <p :if={@channel} id="channel-filter" class="mt-4 text-sm">
-        {gettext("Solo de %{channel}.", channel: @channel)}
-        <.link patch={list_path(assigns, channel: nil)} class="link">{gettext("Ver las de todos")}</.link>
-      </p>
 
       <p :if={@empty?} id="predictions-empty" class="mt-8 text-base-content/70">
         {gettext("No hay predicciones.")}

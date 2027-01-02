@@ -247,7 +247,7 @@ msgstr ""
 msgid "Fecha"
 msgstr ""
 
-#: lib/finanfluencer_web/live/prediction_live.ex:163
+#: lib/finanfluencer_web/live/prediction_live.ex:181
 #: lib/finanfluencer_web/live/video_live/index.ex:282
 #, elixir-autogen, elixir-format
 msgid "Filtrar por activo"
@@ -474,7 +474,7 @@ msgstr ""
 msgid "Resumir un vídeo de YouTube"
 msgstr ""
 
-#: lib/finanfluencer_web/live/prediction_live.ex:234
+#: lib/finanfluencer_web/live/prediction_live.ex:247
 #: lib/finanfluencer_web/live/video_live/index.ex:269
 #, elixir-autogen, elixir-format
 msgid "Resúmenes hechos con IA a partir de vídeos públicos de YouTube. Pueden contener errores y no son consejos de inversión."
@@ -581,6 +581,7 @@ msgid "Todavía no sigues ningún canal."
 msgstr ""
 
 #: lib/finanfluencer_web/live/influencer_live.ex:93
+#: lib/finanfluencer_web/live/prediction_live.ex:174
 #, elixir-autogen, elixir-format
 msgid "Todos los influencers"
 msgstr ""
@@ -796,22 +797,12 @@ msgstr ""
 msgid "Qué pensaba el"
 msgstr ""
 
-#: lib/finanfluencer_web/live/prediction_live.ex:123
+#: lib/finanfluencer_web/live/prediction_live.ex:131
 #, elixir-autogen, elixir-format
 msgid "%{change} hasta el %{date}"
 msgstr ""
 
-#: lib/finanfluencer_web/live/ranking_live.ex:112
-#, elixir-autogen, elixir-format
-msgid "%{checked} comprobadas, %{open} pendientes"
-msgstr ""
-
-#: lib/finanfluencer_web/live/ranking_live.ex:82
-#, elixir-autogen, elixir-format
-msgid "%{hits} aciertos de %{total}"
-msgstr ""
-
-#: lib/finanfluencer_web/live/prediction_live.ex:146
+#: lib/finanfluencer_web/live/prediction_live.ex:154
 #, elixir-autogen, elixir-format
 msgid "Acertada"
 msgstr ""
@@ -821,52 +812,47 @@ msgstr ""
 msgid "Cada predicción de que un precio subirá o bajará se compara con lo que pasó: a los 3 meses las de corto plazo y al año las de largo."
 msgstr ""
 
-#: lib/finanfluencer_web/live/prediction_live.ex:182
+#: lib/finanfluencer_web/live/prediction_live.ex:200
 #, elixir-autogen, elixir-format
 msgid "Comprobadas"
 msgstr ""
 
-#: lib/finanfluencer_web/live/prediction_live.ex:119
+#: lib/finanfluencer_web/live/prediction_live.ex:127
 #, elixir-autogen, elixir-format
 msgid "De momento, %{change}"
 msgstr ""
 
-#: lib/finanfluencer_web/live/ranking_live.ex:95
+#: lib/finanfluencer_web/live/ranking_live.ex:101
 #, elixir-autogen, elixir-format
 msgid "Diciendo siempre que sube: %{percent} %"
 msgstr ""
 
-#: lib/finanfluencer_web/live/prediction_live.ex:147
+#: lib/finanfluencer_web/live/prediction_live.ex:155
 #, elixir-autogen, elixir-format
 msgid "Fallada"
 msgstr ""
 
-#: lib/finanfluencer_web/live/prediction_live.ex:178
+#: lib/finanfluencer_web/live/prediction_live.ex:196
 #, elixir-autogen, elixir-format
 msgid "Filtrar por resultado"
 msgstr ""
 
-#: lib/finanfluencer_web/live/ranking_live.ex:106
-#, elixir-autogen, elixir-format
-msgid "Hacen falta %{count} predicciones comprobadas."
-msgstr ""
-
-#: lib/finanfluencer_web/live/ranking_live.ex:123
+#: lib/finanfluencer_web/live/ranking_live.ex:138
 #, elixir-autogen, elixir-format
 msgid "La marca de la barra es lo que se habría acertado diciendo siempre que el precio sube. Quien no la supera no ha mejorado eso."
 msgstr ""
 
-#: lib/finanfluencer_web/live/ranking_live.ex:138
+#: lib/finanfluencer_web/live/ranking_live.ex:153
 #, elixir-autogen, elixir-format
 msgid "Las opiniones las extrae una IA de los vídeos y puede equivocarse. Acertar en el pasado no garantiza acertar en el futuro, y esto no es un consejo de inversión."
 msgstr ""
 
-#: lib/finanfluencer_web/live/prediction_live.ex:158
+#: lib/finanfluencer_web/live/prediction_live.ex:166
 #, elixir-autogen, elixir-format
 msgid "Lo que cada influencer dijo que pasaría con cada precio, y si acertó."
 msgstr ""
 
-#: lib/finanfluencer_web/live/prediction_live.ex:193
+#: lib/finanfluencer_web/live/prediction_live.ex:206
 #, elixir-autogen, elixir-format
 msgid "No hay predicciones."
 msgstr ""
@@ -876,19 +862,19 @@ msgstr ""
 msgid "Opiniones"
 msgstr ""
 
-#: lib/finanfluencer_web/live/prediction_live.ex:148
+#: lib/finanfluencer_web/live/prediction_live.ex:156
 #, elixir-autogen, elixir-format
 msgid "Pendiente"
 msgstr ""
 
-#: lib/finanfluencer_web/live/prediction_live.ex:181
+#: lib/finanfluencer_web/live/prediction_live.ex:199
 #, elixir-autogen, elixir-format
 msgid "Pendientes"
 msgstr ""
 
 #: lib/finanfluencer_web/components/video_components.ex:452
 #: lib/finanfluencer_web/live/prediction_live.ex:17
-#: lib/finanfluencer_web/live/prediction_live.ex:156
+#: lib/finanfluencer_web/live/prediction_live.ex:164
 #, elixir-autogen, elixir-format
 msgid "Predicciones"
 msgstr ""
@@ -904,12 +890,12 @@ msgstr ""
 msgid "Ranking"
 msgstr ""
 
-#: lib/finanfluencer_web/live/ranking_live.ex:133
+#: lib/finanfluencer_web/live/ranking_live.ex:148
 #, elixir-autogen, elixir-format
 msgid "Repetir lo mismo cuenta una sola vez hasta que se comprueba. No cuentan las opiniones neutrales, las de los invitados ni las de liquidez, que no tiene precio."
 msgstr ""
 
-#: lib/finanfluencer_web/live/prediction_live.ex:117
+#: lib/finanfluencer_web/live/prediction_live.ex:125
 #, elixir-autogen, elixir-format
 msgid "Se comprueba el %{date}"
 msgstr ""
@@ -919,17 +905,12 @@ msgstr ""
 msgid "Secciones"
 msgstr ""
 
-#: lib/finanfluencer_web/live/ranking_live.ex:104
+#: lib/finanfluencer_web/live/ranking_live.ex:110
 #, elixir-autogen, elixir-format
 msgid "Sin posición todavía"
 msgstr ""
 
-#: lib/finanfluencer_web/live/prediction_live.ex:188
-#, elixir-autogen, elixir-format
-msgid "Solo de %{channel}."
-msgstr ""
-
-#: lib/finanfluencer_web/live/prediction_live.ex:180
+#: lib/finanfluencer_web/live/prediction_live.ex:198
 #, elixir-autogen, elixir-format
 msgid "Todas"
 msgstr ""
@@ -939,57 +920,52 @@ msgstr ""
 msgid "Todavía nadie tiene %{count} predicciones comprobadas."
 msgstr ""
 
-#: lib/finanfluencer_web/live/prediction_live.ex:165
+#: lib/finanfluencer_web/live/prediction_live.ex:183
 #, elixir-autogen, elixir-format
 msgid "Todos los activos"
 msgstr ""
 
-#: lib/finanfluencer_web/live/prediction_live.ex:189
-#, elixir-autogen, elixir-format
-msgid "Ver las de todos"
-msgstr ""
-
-#: lib/finanfluencer_web/live/prediction_live.ex:113
+#: lib/finanfluencer_web/live/prediction_live.ex:121
 #, elixir-autogen, elixir-format
 msgid "Ahora está en %{price}"
 msgstr ""
 
-#: lib/finanfluencer_web/live/prediction_live.ex:170
+#: lib/finanfluencer_web/live/prediction_live.ex:188
 #, elixir-autogen, elixir-format
 msgid "Filtrar por tipo"
 msgstr ""
 
-#: lib/finanfluencer_web/live/prediction_live.ex:134
+#: lib/finanfluencer_web/live/prediction_live.ex:142
 #, elixir-autogen, elixir-format
 msgid "Llegó el %{date}"
 msgstr ""
 
-#: lib/finanfluencer_web/live/ranking_live.ex:128
+#: lib/finanfluencer_web/live/ranking_live.ex:143
 #, elixir-autogen, elixir-format
 msgid "Los precios exactos van aparte y no cambian la posición. Aciertan si el cierre llega a ese precio dentro del plazo, que es de un año si no dijo otro."
 msgstr ""
 
-#: lib/finanfluencer_web/live/prediction_live.ex:137
+#: lib/finanfluencer_web/live/prediction_live.ex:145
 #, elixir-autogen, elixir-format
 msgid "No llegó antes del %{date}"
 msgstr ""
 
-#: lib/finanfluencer_web/live/prediction_live.ex:215
+#: lib/finanfluencer_web/live/prediction_live.ex:228
 #, elixir-autogen, elixir-format
 msgid "Precio"
 msgstr ""
 
-#: lib/finanfluencer_web/live/prediction_live.ex:174
+#: lib/finanfluencer_web/live/prediction_live.ex:192
 #, elixir-autogen, elixir-format
 msgid "Precio exacto"
 msgstr ""
 
-#: lib/finanfluencer_web/live/ranking_live.ex:89
+#: lib/finanfluencer_web/live/ranking_live.ex:95
 #, elixir-autogen, elixir-format
 msgid "Precios exactos: %{hits} de %{total}"
 msgstr ""
 
-#: lib/finanfluencer_web/live/prediction_live.ex:173
+#: lib/finanfluencer_web/live/prediction_live.ex:191
 #, elixir-autogen, elixir-format
 msgid "Sube o baja"
 msgstr ""
@@ -999,12 +975,37 @@ msgstr ""
 msgid "Sus predicciones y si acertó"
 msgstr ""
 
-#: lib/finanfluencer_web/live/prediction_live.ex:140
+#: lib/finanfluencer_web/live/prediction_live.ex:148
 #, elixir-autogen, elixir-format
 msgid "Tiene hasta el %{date}"
 msgstr ""
 
-#: lib/finanfluencer_web/live/prediction_live.ex:172
+#: lib/finanfluencer_web/live/prediction_live.ex:190
 #, elixir-autogen, elixir-format
 msgid "Todo"
 msgstr ""
+
+#: lib/finanfluencer_web/live/ranking_live.ex:130
+#, elixir-autogen, elixir-format
+msgid "1 pendiente"
+msgid_plural "%{count} pendientes"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/finanfluencer_web/live/prediction_live.ex:176
+#, elixir-autogen, elixir-format
+msgid "Filtrar por influencer"
+msgstr ""
+
+#: lib/finanfluencer_web/live/ranking_live.ex:112
+#, elixir-autogen, elixir-format
+msgid "Hacen falta %{count} predicciones comprobadas. Con menos, el resultado puede ser suerte."
+msgstr ""
+
+#: lib/finanfluencer_web/live/ranking_live.ex:86
+#: lib/finanfluencer_web/live/ranking_live.ex:126
+#, elixir-autogen, elixir-format
+msgid "1 acierto de %{total}"
+msgid_plural "%{count} aciertos de %{total}"
+msgstr[0] ""
+msgstr[1] ""

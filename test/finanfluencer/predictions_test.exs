@@ -187,6 +187,7 @@ defmodule Finanfluencer.PredictionsTest do
       assert has_element?(view, "#ranking li:first-child", "Ana")
       assert has_element?(view, "#ranking li:nth-child(2)", "Bob")
       assert has_element?(view, "#unranked", "Eva")
+      assert has_element?(view, "#unranked", "1 acierto de 1")
 
       {:ok, view, _} =
         view
@@ -196,6 +197,18 @@ defmodule Finanfluencer.PredictionsTest do
 
       assert has_element?(view, "#predictions [data-status=wrong]")
       refute has_element?(view, "#predictions [data-status=right]")
+    end
+
+    test "the predictions can be filtered by influencer", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/predictions")
+      view |> form("#channel-form", channel: "Eva") |> render_change()
+      assert_patch(view, ~p"/predictions?channel=Eva")
+      assert has_element?(view, "#channel-form option[selected]", "Eva")
+      assert has_element?(view, "#predictions", "Eva")
+      refute has_element?(view, "#predictions", "Bob")
+
+      view |> form("#channel-form", channel: "") |> render_change()
+      assert has_element?(view, "#predictions", "Bob")
     end
 
     test "the predictions can be filtered", %{conn: conn} do
