@@ -35,12 +35,6 @@ defmodule FinanfluencerWeb.PredictionLive do
   @impl true
   def handle_info(_changed, socket), do: {:noreply, load(socket)}
 
-  @impl true
-  def handle_event("channel", %{"channel" => channel}, socket) do
-    channel = if channel != "", do: channel
-    {:noreply, push_patch(socket, to: list_path(socket.assigns, channel: channel))}
-  end
-
   defp load(%{assigns: assigns} = socket) do
     %{topic: topic, period: period, kind: kind, status: status, channel: channel} = assigns
     all = Predictions.list()
@@ -59,13 +53,15 @@ defmodule FinanfluencerWeb.PredictionLive do
 
     socket
     |> assign(channels: all |> Enum.map(& &1.video.channel) |> Enum.uniq() |> Enum.sort())
-    |> assign(form: to_form(%{"channel" => channel}))
     |> assign(empty?: shown == [], topics: Enum.filter(Videos.topics(), &(&1 in names)))
     |> stream(:predictions, Enum.with_index(shown),
       reset: true,
       dom_id: fn {_prediction, index} -> "prediction-#{index}" end
     )
   end
+
+  # Without the slogan that some channels add, as in "Ana | Bolsa" or "Ana - Bolsa".
+  defp short_name(channel), do: channel |> String.split([" | ", " - "]) |> hd()
 
   defp list_path(assigns, changes) do
     query =
@@ -268,16 +264,13 @@ defmodule FinanfluencerWeb.PredictionLive do
       </p>
 
       <div id="filters" class="mt-4 space-y-2">
-        <.form for={@form} id="channel-form" phx-change="channel" class="max-w-xs">
-          <.input
-            field={@form[:channel]}
-            type="select"
-            prompt={gettext("Todos los influencers")}
-            options={@channels}
-            aria-label={gettext("Filtrar por influencer")}
-            class="select w-full"
-          />
-        </.form>
+        <.filter
+          label={gettext("Filtrar por influencer")}
+          options={[
+            {gettext("Todos los influencers"), list_path(assigns, channel: nil), @channel == nil}
+            | Enum.map(@channels, &{short_name(&1), list_path(assigns, channel: &1), &1 == @channel})
+          ]}
+        />
         <.filter
           label={gettext("Filtrar por activo")}
           options={[

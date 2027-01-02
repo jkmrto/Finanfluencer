@@ -230,13 +230,13 @@ defmodule Finanfluencer.PredictionsTest do
 
     test "the predictions can be filtered by influencer", %{conn: conn} do
       {:ok, view, _} = live(conn, ~p"/predictions")
-      view |> form("#channel-form", channel: "Eva") |> render_change()
+      view |> element("#filters a", "Eva") |> render_click()
       assert_patch(view, ~p"/predictions?channel=Eva")
-      assert has_element?(view, "#channel-form option[selected]", "Eva")
+      assert has_element?(view, "#filters a[aria-current]", "Eva")
       assert has_element?(view, "#predictions", "Eva")
       refute has_element?(view, "#predictions", "Bob")
 
-      view |> form("#channel-form", channel: "") |> render_change()
+      view |> element("#filters a", "Todos los influencers") |> render_click()
       assert has_element?(view, "#predictions", "Bob")
     end
 
